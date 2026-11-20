@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { integrationPublicSchema } from './integrations';
-import type { ServerMetrics } from './system-health-types';
+import { serverMetricsSchema } from './system-health-types';
 
 export const integrationErrorReasons = [
   'unauthorized',
@@ -15,11 +15,13 @@ export type IntegrationErrorReason = (typeof integrationErrorReasons)[number];
 
 const isoDate = z.string().datetime({ offset: true });
 
-const dataFactsSchema = z.object({
-  obtainedAt: isoDate,
-  from: isoDate.nullable(),
-  to: isoDate.nullable(),
-}).nullable();
+const dataFactsSchema = z
+  .object({
+    obtainedAt: isoDate,
+    from: isoDate.nullable(),
+    to: isoDate.nullable(),
+  })
+  .nullable();
 
 const attemptFactsSchema = z
   .discriminatedUnion('outcome', [
@@ -48,7 +50,9 @@ export type ResultStatus = z.infer<typeof resultStatusSchema>;
  * collapses to `any` for all consumers. Naming `T` through the object keeps
  * each key concrete across the package boundary.
  */
-export function withResultStatus<T extends z.ZodRawShape>(schema: z.ZodObject<T>) {
+export function withResultStatus<T extends z.ZodRawShape>(
+  schema: z.ZodObject<T>,
+) {
   return schema.extend({ status: resultStatusSchema });
 }
 
@@ -59,11 +63,12 @@ export function withResultStatus<T extends z.ZodRawShape>(schema: z.ZodObject<T>
 export const systemHealthEntrySchema = z.object({
   integration: integrationPublicSchema,
   server: z.string(),
-  metrics: z.custom<ServerMetrics[]>(),
+  metrics: z.array(serverMetricsSchema),
 });
 
 export const systemHealthEntryArraySchema = z.array(systemHealthEntrySchema);
 
 export type SystemHealthEntry = z.infer<typeof systemHealthEntrySchema>;
-export type SystemHealthEntryArray = z.infer<typeof systemHealthEntryArraySchema>;
-
+export type SystemHealthEntryArray = z.infer<
+  typeof systemHealthEntryArraySchema
+>;

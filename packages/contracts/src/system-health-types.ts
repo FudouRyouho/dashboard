@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 /**
  * Aggregated metrics per server.
  * Used when displaying metrics for a specific machine.
@@ -54,3 +56,62 @@ export interface ServerMetrics {
     tempCelsius: number | null;
   }[];
 }
+
+const nullableReadingSchema = z.number().finite().nullable();
+
+const serverMetricsObjectSchema = z
+  .object({
+    server: z.string(),
+    cpu: z
+      .object({
+        usagePercent: nullableReadingSchema,
+        temperatureCelsius: nullableReadingSchema,
+      })
+      .catchall(z.unknown()),
+    memory: z
+      .object({
+        totalBytes: nullableReadingSchema,
+        availableBytes: nullableReadingSchema,
+        usagePercent: nullableReadingSchema,
+      })
+      .catchall(z.unknown()),
+    disks: z.array(
+      z
+        .object({
+          mountpoint: z.string(),
+          totalBytes: nullableReadingSchema,
+          availableBytes: nullableReadingSchema,
+          usagePercent: nullableReadingSchema,
+          readBytesPerSec: nullableReadingSchema,
+          writeBytesPerSec: nullableReadingSchema,
+          fstype: z.string(),
+          isSystemMount: z.boolean(),
+        })
+        .catchall(z.unknown()),
+    ),
+    network: z.array(
+      z
+        .object({
+          device: z.string(),
+          rxBytesPerSec: nullableReadingSchema,
+          txBytesPerSec: nullableReadingSchema,
+        })
+        .catchall(z.unknown()),
+    ),
+    sensors: z.array(
+      z
+        .object({
+          sensorId: z.string(),
+          chip: z.string(),
+          tempCelsius: nullableReadingSchema,
+        })
+        .catchall(z.unknown()),
+    ),
+  })
+  .catchall(z.unknown());
+
+/** Validates metrics while returning the original object, including unknown keys valued `undefined`. */
+export const serverMetricsSchema = z.custom<ServerMetrics>(
+  (value): value is ServerMetrics =>
+    serverMetricsObjectSchema.safeParse(value).success,
+);
