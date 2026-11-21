@@ -38,11 +38,11 @@ La configuración y las operaciones dirigidas siguen siendo excepciones explíci
 
 ## 4. Alcance y temas de diseño pendientes
 
-| Tema                        | Estado actual                                                                                                                                                                                                                   |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Prowlarr                     | Implementado, exportado y registrado con la capacidad `indexerManager`. Proporciona `getIndexersAsync()` y `testAllIndexersAsync()`. No hay un enrutador de negocio de gestión de indexadores ni una tarea programada conectados al servidor. |
-| Control de Docker y descargas | Mutaciones directas implementadas, no meras posibilidades futuras de lectura y escritura. Véanse las decisiones 5 y 8.                                                                                                             |
-| Autenticación multiusuario   | Se asume un despliegue personal en una LAN/VPN de confianza; las sesiones y los roles de aplicación quedan fuera del diseño actual. Esta suposición no es un mecanismo de control de acceso.                                       |
+| Tema                          | Estado actual                                                                                                                                                                                                                                 |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prowlarr                      | Implementado, exportado y registrado con la capacidad `indexerManager`. Proporciona `getIndexersAsync()` y `testAllIndexersAsync()`. No hay un enrutador de negocio de gestión de indexadores ni una tarea programada conectados al servidor. |
+| Control de Docker y descargas | Mutaciones directas implementadas, no meras posibilidades futuras de lectura y escritura. Véanse las decisiones 5 y 8.                                                                                                                        |
+| Autenticación multiusuario    | Se asume un despliegue personal en una LAN/VPN de confianza; las sesiones y los roles de aplicación quedan fuera del diseño actual. Esta suposición no es un mecanismo de control de acceso.                                                  |
 
 **Contexto histórico:** antes, Prowlarr figuraba solo en el catálogo y como no implementado. Esa descripción ya no se aplica al paquete de integraciones; su exposición desde el servidor sigue incompleta.
 
@@ -70,12 +70,12 @@ Es necesario conocer el proveedor para validar sus credenciales obligatorias y s
 
 El servidor utiliza `ctx.store` y `ctx.runLog` respaldados por SQLite, creados mediante `createSnapshotStoreDB(db)` y `createRunLogDB(db)`. No son cachés exclusivamente en memoria.
 
-| Ruta de lectura                   | Fuente de datos                                                                                                 |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `calendar`, `mediaReleases` | Instantáneas programadas más historial de ejecuciones                                                        |
-| `docker.getContainers`      | Estadísticas del panel y estado de ejecución de la instantánea, más una solicitud **en directo** de la lista de contenedores por integración Docker |
-| Consultas de detalle de Docker | Llamadas directas a la integración para la lista de contenedores, registros, estadísticas de contenedores y del sistema |
-| `downloads`, `systemHealth` | Llamadas directas a las integraciones durante la consulta                                                     |
+| Ruta de lectura                | Fuente de datos                                                                                                                                     |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `calendar`, `mediaReleases`    | Instantáneas programadas más historial de ejecuciones                                                                                               |
+| `docker.getContainers`         | Estadísticas del panel y estado de ejecución de la instantánea, más una solicitud **en directo** de la lista de contenedores por integración Docker |
+| Consultas de detalle de Docker | Llamadas directas a la integración para la lista de contenedores, registros, estadísticas de contenedores y del sistema                             |
+| `downloads`, `systemHealth`    | Llamadas directas a las integraciones durante la consulta                                                                                           |
 
 Las mutaciones llaman directamente a las integraciones; no pasan por el planificador ni actualizan las instantáneas. Los metadatos de instantáneas y registros de ejecuciones separan los últimos datos obtenidos correctamente del último intento, lo que conserva datos útiles tras un sondeo fallido.
 
@@ -103,14 +103,14 @@ Fuente: [tarea de Docker](../apps/server/src/tasks/docker-task.ts).
 
 ### Contratos actuales
 
-| Procedimiento                                        | Entrada y salida                                                                                                                                                                                                                            |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Procedimiento                                    | Entrada y salida                                                                                                                                                                                                                                                   |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `getContainers`                                  | Sin entrada; devuelve entradas `{ integration, status, stats, containers }`. `stats` procede de la instantánea programada (estadísticas a cero si no existe); `containers` se obtiene en directo. Las solicitudes fallidas a integraciones se omiten del agregado. |
-| `getContainerList`                               | `{ integrationId }`; devuelve `DockerContainer[]` validado mediante esquema a partir de una solicitud en directo.                                                                                                                             |
-| `getContainerLogs`                               | `{ integrationId, containerId, ...logOptions }`; devuelve `string[]`. Los valores predeterminados incluyen `tail: 100`, stdout/stderr habilitados y marcas temporales/seguimiento deshabilitados.                                               |
-| `getContainerStats`                              | `{ integrationId, containerId }`; solicitud en directo, la salida del enrutador es `z.unknown()`.                                                                                                                                             |
-| `getSystemStats`                                 | `{ integrationId }`; solicitud en directo, la salida del enrutador es `z.unknown()`.                                                                                                                                                          |
-| `startAll`, `stopAll`, `restartAll`, `removeAll` | `{ integrationId, ids: string[] }`; se dirigen a una integración Docker y se resuelven con `void` si tienen éxito.                                                                                                                             |
+| `getContainerList`                               | `{ integrationId }`; devuelve `DockerContainer[]` validado mediante esquema a partir de una solicitud en directo.                                                                                                                                                  |
+| `getContainerLogs`                               | `{ integrationId, containerId, ...logOptions }`; devuelve `string[]`. Los valores predeterminados incluyen `tail: 100`, stdout/stderr habilitados y marcas temporales/seguimiento deshabilitados.                                                                  |
+| `getContainerStats`                              | `{ integrationId, containerId }`; solicitud en directo, la salida del enrutador es `z.unknown()`.                                                                                                                                                                  |
+| `getSystemStats`                                 | `{ integrationId }`; solicitud en directo, la salida del enrutador es `z.unknown()`.                                                                                                                                                                               |
+| `startAll`, `stopAll`, `restartAll`, `removeAll` | `{ integrationId, ids: string[] }`; se dirigen a una integración Docker y se resuelven con `void` si tienen éxito.                                                                                                                                                 |
 
 Las operaciones de control intentan procesar cada ID proporcionado de forma secuencial. Los fallos se registran; cualquier fallo provoca un error tRPC al terminar los intentos, aunque las operaciones sobre otros contenedores hayan tenido éxito. No es una transacción atómica. El enrutador acepta un arreglo `ids` vacío; el esquema independiente `dockerContainerActionInputSchema` exige al menos un ID, por lo que esos validadores no son intercambiables.
 

@@ -19,10 +19,10 @@ Los metadatos de capacidad de la fábrica describen el registro; la selección e
 
 El paquete de tareas separa los datos obtenidos correctamente del historial de intentos:
 
-| Interfaz        | Responsabilidad                                                | Persistencia incorporada                                |
-| --------------- | ------------------------------------------------------------- | --------------------------------------------------- |
-| `SnapshotStore` | Últimos datos obtenidos correctamente y momento de obtención para una clave de tarea | Consultas de instantáneas en SQLite mediante `createSnapshotStoreDB` |
-| `RunLog`        | Momento, duración y resultado del intento, con causa o detalle opcionales | Consultas de ejecuciones de tareas en SQLite mediante `createRunLogDB` |
+| Interfaz        | Responsabilidad                                                                      | Persistencia incorporada                                               |
+| --------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| `SnapshotStore` | Últimos datos obtenidos correctamente y momento de obtención para una clave de tarea | Consultas de instantáneas en SQLite mediante `createSnapshotStoreDB`   |
+| `RunLog`        | Momento, duración y resultado del intento, con causa o detalle opcionales            | Consultas de ejecuciones de tareas en SQLite mediante `createRunLogDB` |
 
 El [planificador](../packages/tasks/src/scheduler.ts) escribe una instantánea tras una ejecución correcta. Las tareas fallidas o abortadas registran un intento sin sustituir los datos anteriores. La política de fallos controla el período de espera tras fallos repetidos; la cancelación se registra como `aborted`, por separado de `failure`.
 
@@ -50,12 +50,12 @@ type ResultStatus = {
 
 [`dataViewOf`](../packages/contracts/src/data-view.ts) deriva una etiqueta sin añadir una enumeración de estados al contrato de transmisión:
 
-| Último intento | Datos    | Vista derivada    |
-| -------------- | ------- | --------------- |
+| Último intento | Datos           | Vista derivada  |
+| -------------- | --------------- | --------------- |
 | `null`         | Con o sin datos | `never-queried` |
 | `success`      | Con o sin datos | `fresh`         |
-| `failure`      | Presentes | `outdated`      |
-| `failure`      | `null`  | `missing`       |
+| `failure`      | Presentes       | `outdated`      |
+| `failure`      | `null`          | `missing`       |
 
 Estas etiquetas reflejan el resultado del intento y la presencia de datos, **no un cálculo de tiempo de vida**. En particular, `fresh` no demuestra que una marca temporal sea reciente, y la ausencia de un intento produce `never-queried` aunque exista una instantánea.
 

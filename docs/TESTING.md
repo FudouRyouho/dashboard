@@ -6,14 +6,14 @@ Use Vitest para las pruebas unitarias y de integración deterministas. Mantenga 
 
 Ejecútelos desde la raíz del espacio de trabajo. Son comandos disponibles, no un registro de comprobaciones ejecutadas para esta actualización de la documentación.
 
-| Comando                                            | Propósito                                                            |
-| -------------------------------------------------- | ------------------------------------------------------------------ |
+| Comando                                            | Propósito                                                                                                |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | `pnpm test`                                        | Ejecutar una vez las pruebas seleccionadas por las reglas de inclusión y exclusión de Vitest de la raíz. |
-| `pnpm test apps/server/src/routers/docker.test.ts` | Filtrar la suite predeterminada a las pruebas del enrutador de Docker. |
-| `pnpm test:coverage`                               | Ejecutar la suite seleccionada con cobertura v8 y los umbrales configurados. |
-| `pnpm test:watch`                                  | Iniciar Vitest en modo de observación.                              |
-| `pnpm typecheck`                                   | Ejecutar la comprobación de TypeScript de la raíz sin emitir JavaScript. |
-| `pnpm --filter @dashboard/testing-utils typecheck` | Ejecutar la comprobación de TypeScript del paquete testing-utils.   |
+| `pnpm test apps/server/src/routers/docker.test.ts` | Filtrar la suite predeterminada a las pruebas del enrutador de Docker.                                   |
+| `pnpm test:coverage`                               | Ejecutar la suite seleccionada con cobertura v8 y los umbrales configurados.                             |
+| `pnpm test:watch`                                  | Iniciar Vitest en modo de observación.                                                                   |
+| `pnpm typecheck`                                   | Ejecutar la comprobación de TypeScript de la raíz sin emitir JavaScript.                                 |
+| `pnpm --filter @dashboard/testing-utils typecheck` | Ejecutar la comprobación de TypeScript del paquete testing-utils.                                        |
 
 El manifiesto raíz declara Vitest `^5.0.1` y `@vitest/coverage-v8`. La configuración especifica el entorno Node, `singleThread: true` y un tiempo de espera de 120 segundos por prueba. Ese ajuste no implica un presupuesto de memoria medido ni una garantía de aislamiento entre procesos de trabajo.
 
@@ -52,12 +52,12 @@ Para ejecutar una, revise primero sus requisitos de preparación y entorno y uti
 
 La cobertura incluye `packages/*/src/**/*.ts` y `apps/server/src/**/*.ts`, no el código del cliente. Excluye archivos de pruebas y especificaciones, declaraciones, dependencias, resultados de compilación, resultados de cobertura, metadatos de Git y `references/**`, según lo especificado en la configuración raíz.
 
-| Umbral       | Mínimo |
-| ---------- | ------- |
-| Sentencias | 50%     |
-| Ramas      | 40%     |
-| Funciones  | 50%     |
-| Líneas     | 50%     |
+| Umbral     | Mínimo |
+| ---------- | ------ |
+| Sentencias | 50%    |
+| Ramas      | 40%    |
+| Funciones  | 50%    |
+| Líneas     | 50%    |
 
 Los informes se guardan en `coverage/` con los formatos `text`, `html`, `lcov` y `json`. Son umbrales configurados, **no cobertura medida**. Se omiten deliberadamente las estimaciones por paquete; use un informe de cobertura real para obtener mediciones.
 
@@ -73,13 +73,13 @@ Los informes se guardan en `coverage/` con los formatos `text`, `html`, `lcov` y
 
 ### Puntos de entrada
 
-| Importación                               | Propósito                                                                              |
-| ------------------------------------ | ------------------------------------------------------------------------------------ |
-| `@dashboard/testing-utils/core`      | Interfaces y tipos de pruebas sin fábricas basadas en Vitest.                          |
+| Importación                          | Propósito                                                                                                         |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `@dashboard/testing-utils/core`      | Interfaces y tipos de pruebas sin fábricas basadas en Vitest.                                                     |
 | `@dashboard/testing-utils/factories` | Simulaciones de integraciones, contextos, almacenes, registros de ejecuciones y bases de datos basadas en Vitest. |
-| `@dashboard/testing-utils/fixtures`  | Datos de prueba de errores y respuestas HTTP, incluidos `errorFixtures` y `validateTrpcError`. |
-| `@dashboard/testing-utils/msw`       | Manejadores HTTP y funciones auxiliares de servidor para los servicios simulados compatibles. |
-| `@dashboard/testing-utils`           | Reexporta las cuatro áreas, **incluido MSW**.                                          |
+| `@dashboard/testing-utils/fixtures`  | Datos de prueba de errores y respuestas HTTP, incluidos `errorFixtures` y `validateTrpcError`.                    |
+| `@dashboard/testing-utils/msw`       | Manejadores HTTP y funciones auxiliares de servidor para los servicios simulados compatibles.                     |
+| `@dashboard/testing-utils`           | Reexporta las cuatro áreas, **incluido MSW**.                                                                     |
 
 Prefiera subrutas específicas cuando solo necesite un área. Usar la entrada raíz no aísla MSW del grafo de importaciones; iniciar un servidor HTTP simulado sigue siendo una acción explícita de la prueba.
 
@@ -162,14 +162,14 @@ Para las sustituciones de fetch, conserve y restaure el fetch original en `final
 
 Cubra los casos pertinentes para el contrato del método; los datos de prueba ayudan a construir fallos, pero no establecen por sí solos la cobertura.
 
-| Caso                     | Datos de prueba o preparación                                                     | Límite de la aserción                                                  |
-| ------------------------ | -------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| No autorizado / prohibido | `errorFixtures.integration.unauthorized()` / `.forbidden()`          | Motivo de la integración o código tRPC asignado, según la capa.       |
-| Tiempo de espera agotado / inaccesible | `errorFixtures.integration.timeout()` / `.unreachable()`             | Clasificación correcta y conservación del estado cuando corresponda. |
-| Respuesta no válida      | `errorFixtures.integration.invalidResponse()` o cuerpo HTTP mal formado | Comportamiento de validación o fallo específico del método.          |
-| HTTP 304                 | `errorFixtures.http.notModified()`                                   | Resultado correcto e idempotente cuando el método lo admite.         |
-| Respuesta vacía          | Arreglo u objeto vacío con la estructura de esquema requerida         | Resultado vacío válido, no una suposición general de que se acepta `{}`. |
-| JSON mal formado         | `errorFixtures.http.malformedJson()`                                 | Rechazo o correspondencia de errores documentada del método.         |
+| Caso                                   | Datos de prueba o preparación                                           | Límite de la aserción                                                    |
+| -------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| No autorizado / prohibido              | `errorFixtures.integration.unauthorized()` / `.forbidden()`             | Motivo de la integración o código tRPC asignado, según la capa.          |
+| Tiempo de espera agotado / inaccesible | `errorFixtures.integration.timeout()` / `.unreachable()`                | Clasificación correcta y conservación del estado cuando corresponda.     |
+| Respuesta no válida                    | `errorFixtures.integration.invalidResponse()` o cuerpo HTTP mal formado | Comportamiento de validación o fallo específico del método.              |
+| HTTP 304                               | `errorFixtures.http.notModified()`                                      | Resultado correcto e idempotente cuando el método lo admite.             |
+| Respuesta vacía                        | Arreglo u objeto vacío con la estructura de esquema requerida           | Resultado vacío válido, no una suposición general de que se acepta `{}`. |
+| JSON mal formado                       | `errorFixtures.http.malformedJson()`                                    | Rechazo o correspondencia de errores documentada del método.             |
 
 Use `validateTrpcError()` cuando resulte útil validar la estructura compartida de errores tRPC. Las pruebas de enrutadores comprueban códigos y mensajes tRPC, no una propiedad `reason` exclusiva de la integración.
 
@@ -190,13 +190,13 @@ Para `ResultStatus`, pruebe los ejes de datos e intentos de forma independiente 
 
 Las ubicaciones representativas del código ayudan a localizar pruebas existentes; su presencia no demuestra que sean completas ni acredita un porcentaje:
 
-| Área              | Ubicaciones de pruebas existentes                                                                                              |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Contratos         | `packages/contracts/src/{data-view,docker,download-client,validation}.test.ts`                                       |
-| Base de datos     | `packages/db/src/queries/*.test.ts`, `packages/db/src/json-schemas.test.ts`                                          |
-| Integraciones     | Pruebas de base y errores, registro, Docker, Prometheus, qBittorrent y determinados esquemas en `packages/integrations/src/`. |
-| Tareas            | Pruebas del planificador, concurrencia, reanudación, estrés, base de datos y purga en `packages/tasks/src/`.           |
-| Servidor          | Pruebas de enrutadores en `apps/server/src/routers/`, pruebas de inicialización de la base de datos y de ventanas de calendario. |
+| Área                  | Ubicaciones de pruebas existentes                                                                                                 |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Contratos             | `packages/contracts/src/{data-view,docker,download-client,validation}.test.ts`                                                    |
+| Base de datos         | `packages/db/src/queries/*.test.ts`, `packages/db/src/json-schemas.test.ts`                                                       |
+| Integraciones         | Pruebas de base y errores, registro, Docker, Prometheus, qBittorrent y determinados esquemas en `packages/integrations/src/`.     |
+| Tareas                | Pruebas del planificador, concurrencia, reanudación, estrés, base de datos y purga en `packages/tasks/src/`.                      |
+| Servidor              | Pruebas de enrutadores en `apps/server/src/routers/`, pruebas de inicialización de la base de datos y de ventanas de calendario.  |
 | Utilidades de pruebas | Infraestructura compartida; no deduzca cobertura de pruebas independientes a partir de la disponibilidad de funciones auxiliares. |
 
 Para consultar las API auxiliares y los detalles de los puntos de entrada, véase el [README de testing-utils](../packages/testing-utils/README.md). Los paquetes tasks, integrations, definitions, contracts y db mantienen cada uno su referencia de API en su propio README. Para conocer la justificación del diseño, véase [decisions.md](decisions.md).

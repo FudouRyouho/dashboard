@@ -4,15 +4,15 @@ Adaptadores HTTP para servicios externos. Cada integración implementa una o var
 
 ## Integraciones admitidas
 
-| Clase         | Capacidades                                 |
-| ------------- | ------------------------------------------- |
+| Clase         | Capacidades                                  |
+| ------------- | -------------------------------------------- |
 | `sonarr`      | Calendario, estrenos de contenido multimedia |
 | `radarr`      | Calendario, estrenos de contenido multimedia |
-| `jellyfin`    | Estrenos de contenido multimedia            |
-| `docker`      | API de Docker Engine                        |
+| `jellyfin`    | Estrenos de contenido multimedia             |
+| `docker`      | API de Docker Engine                         |
 | `prometheus`  | Métricas de estado del sistema               |
-| `qbittorrent` | Cliente de descargas                        |
-| `prowlarr`    | Gestión de indexadores                      |
+| `qbittorrent` | Cliente de descargas                         |
+| `prowlarr`    | Gestión de indexadores                       |
 
 El registro expone las factorías disponibles, los puertos predeterminados, los nombres para mostrar y las capacidades. Importar el punto de entrada del paquete también carga el módulo de registro de cada integración.
 

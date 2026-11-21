@@ -8,10 +8,10 @@ El paquete exporta subrutas específicas:
 
 | Importación                          | Contenido                                                                                                   |
 | ------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| `@dashboard/testing-utils/core`      | Tipos y funciones auxiliares de integraciones de prueba y contextos tRPC, sin factorías basadas en Vitest     |
-| `@dashboard/testing-utils/factories` | Simulaciones de integraciones, tRPC y bases de datos basadas en Vitest                                        |
-| `@dashboard/testing-utils/fixtures`  | Errores habituales de integración y datos de prueba de respuestas HTTP                                        |
-| `@dashboard/testing-utils/msw`       | Manejadores de MSW y utilidades de servidor para Sonarr, Radarr, Jellyfin, Docker, qBittorrent y Prometheus     |
+| `@dashboard/testing-utils/core`      | Tipos y funciones auxiliares de integraciones de prueba y contextos tRPC, sin factorías basadas en Vitest   |
+| `@dashboard/testing-utils/factories` | Simulaciones de integraciones, tRPC y bases de datos basadas en Vitest                                      |
+| `@dashboard/testing-utils/fixtures`  | Errores habituales de integración y datos de prueba de respuestas HTTP                                      |
+| `@dashboard/testing-utils/msw`       | Manejadores de MSW y utilidades de servidor para Sonarr, Radarr, Jellyfin, Docker, qBittorrent y Prometheus |
 
 El punto de entrada raíz `@dashboard/testing-utils` reexporta las cuatro áreas, incluida MSW. Prefiere una subruta específica cuando una prueba solo necesite un área; no presupongas que el punto de entrada raíz excluye MSW de su grafo de importaciones.
 
