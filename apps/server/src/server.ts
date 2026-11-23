@@ -18,10 +18,10 @@ import {
   createScheduler,
 } from '@dashboard/tasks';
 import { IntegrationErrorReason } from '@dashboard/contracts';
-import { createTaskDefinitions } from './tasks/create-task-definitions';
+import { loadRuntimeConfig } from './bootstrap/runtime-config';
 import { createPurgeTask } from '@dashboard/tasks';
 import { classifyIntegrationError } from '@dashboard/integrations';
-import { getAllPoliciesByIntegrationId } from '@dashboard/db';
+import { createRuntimeManager } from './runtime/runtime-manager';
 
 const definitionsRoot = dirname(
   fileURLToPath(import.meta.resolve('@dashboard/definitions')),
@@ -46,49 +46,17 @@ export async function startServer(appConfig: Config) {
   const store = createSnapshotStoreDB(db);
   const runLog = createRunLogDB<IntegrationErrorReason>(db);
 
-  const registry = await createIntegrationRegistry(db, (msg, meta) => {
-    // Use 'err' key so pino's default error serializer picks it up
-    server.log.info({ err: meta?.err ?? meta }, msg);
-  });
-
-  // Build policies map for task definitions
-  const policiesMap = new Map<
-    string,
-    { calendar?: any; 'media-releases'?: any; docker?: any }
-  >();
-  for (const entry of registry) {
-    const policies = await getAllPoliciesByIntegrationId(db, entry.row.id);
-    const taskPolicies: { calendar?: any; 'media-releases'?: any; docker?: any } = {};
-    for (const policy of policies) {
-      if (policy.taskType === 'calendar') {
-        taskPolicies.calendar = {
-          everyMs: policy.everyMs,
-          runOnStart: policy.runOnStart,
-          expectedDurationMs: policy.expectedDurationMs,
-          failurePolicy: {
-            maxAttempts: policy.failureMaxAttempts,
-            cooldownMs: policy.failureCooldownMs,
-          },
-        };
-      } else if (policy.taskType === 'media-releases') {
-        taskPolicies['media-releases'] = {
-          everyMs: policy.everyMs,
-          runOnStart: policy.runOnStart,
-          expectedDurationMs: policy.expectedDurationMs,
-          failurePolicy: {
-            maxAttempts: policy.failureMaxAttempts,
-            cooldownMs: policy.failureCooldownMs,
-          },
-        };
-      }
-    }
-    policiesMap.set(entry.row.id, taskPolicies);
-  }
-
-  const tasks = createTaskDefinitions(registry, policiesMap);
+  const loadConfig = async () => {
+    const registry = await createIntegrationRegistry(db, (msg, meta) => {
+      // Use 'err' key so pino's default error serializer picks it up
+      server.log.info({ err: meta?.err ?? meta }, msg);
+    });
+    return loadRuntimeConfig(db, registry);
+  };
+  const runtimeConfig = await loadConfig();
+  const tasks = runtimeConfig.taskDefinitions;
   const purgeTask = createPurgeTask({ db, daysToKeep: 30, logger: server.log });
 
-  const integrations = registry.map((entry) => entry.integration);
   const scheduler = createScheduler<IntegrationErrorReason>(
     [...tasks, purgeTask],
     {
@@ -119,8 +87,16 @@ export async function startServer(appConfig: Config) {
     },
   );
 
+  const runtimeManager = createRuntimeManager({
+    initialConfig: runtimeConfig,
+    scheduler,
+    loadConfig,
+  });
+
   const createContext = (_opts: CreateFastifyContextOptions): TRPCContext => ({
-    integrations: integrations,
+    // publicProcedure acquires a leased snapshot separately for each batch call.
+    integrations: [],
+    runtimeManager,
     logger: server.log,
     store,
     runLog,
@@ -145,7 +121,7 @@ export async function startServer(appConfig: Config) {
     } satisfies FastifyTRPCPluginOptions<AppRouter>['trpcOptions'],
   });
 
-  server.addHook('onClose', () => scheduler.stop());
+  server.addHook('onClose', () => runtimeManager.stop());
 
   await server.listen({
     host: appConfig.server.host,
