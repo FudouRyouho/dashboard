@@ -1,7 +1,5 @@
-import { describe, test, expect } from 'vitest';
-import { randomUUID } from 'node:crypto';
-import { unlinkSync } from 'node:fs';
-import { initializeDatabase } from '@dashboard/db';
+import { describe, test, expect, vi, afterEach } from 'vitest';
+import { createConnection, runMigrations } from '@dashboard/db';
 import {
   createRunLogDB,
   createSnapshotStoreDB,
@@ -10,6 +8,49 @@ import {
 } from '.';
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const waitForSignal = async (signal: Promise<void>, timeoutMs = 8000) => {
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      signal,
+      new Promise<never>((_, reject) => {
+        timeout = setTimeout(
+          () =>
+            reject(
+              new Error(
+                `Timed out waiting for scheduler completion after ${timeoutMs}ms`,
+              ),
+            ),
+          timeoutMs,
+        );
+      }),
+    ]);
+  } finally {
+    if (timeout !== undefined) clearTimeout(timeout);
+  }
+};
+
+const successfulRuns = (required: Record<string, number>) => {
+  const counts = new Map<string, number>();
+  let finish!: () => void;
+  const done = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+
+  return {
+    onSuccess: ({ taskId }: { taskId: string }) => {
+      counts.set(taskId, (counts.get(taskId) ?? 0) + 1);
+      if (
+        Object.entries(required).every(
+          ([id, count]) => (counts.get(id) ?? 0) >= count,
+        )
+      ) {
+        finish();
+      }
+    },
+    wait: () => waitForSignal(done),
+  };
+};
 
 const assemble = <T>(
   taskId: string,
@@ -33,29 +74,48 @@ interface SchedulerDeps {
   now: () => Date;
   concurrency: number;
   drainMs?: number;
-  cleanup?: () => void;
 }
 
+let activeScheduler: ReturnType<typeof createScheduler> | undefined;
+let cleanup: (() => void) | undefined;
+
+afterEach(async () => {
+  try {
+    await activeScheduler?.stop();
+  } finally {
+    activeScheduler = undefined;
+    const close = cleanup;
+    cleanup = undefined;
+    try {
+      close?.();
+    } finally {
+      vi.useRealTimers();
+    }
+  }
+});
+
 const deps = async (): Promise<SchedulerDeps> => {
-  const tempPath = `./data/test-scheduler-concurrency-${randomUUID()}.sqlite`;
   const migrationsFolder = new URL(
     '../../../packages/db/migrations',
     import.meta.url,
   ).pathname;
-  const db = await initializeDatabase({ path: tempPath, migrationsFolder });
-  return {
-    store: createSnapshotStoreDB(db),
-    runLog: createRunLogDB<string>(db),
-    classify: () => ({ cause: 'unknown' }),
-    now: () => new Date(),
-    concurrency: 4,
-    drainMs: 300,
-    cleanup: () => {
-      try {
-        unlinkSync(tempPath);
-      } catch {}
-    },
-  };
+  const db = createConnection(':memory:');
+  try {
+    await runMigrations(db, migrationsFolder);
+    const result: SchedulerDeps = {
+      store: createSnapshotStoreDB(db),
+      runLog: createRunLogDB<string>(db),
+      classify: () => ({ cause: 'unknown' }),
+      now: () => new Date(),
+      concurrency: 4,
+      drainMs: 300,
+    };
+    cleanup = () => db.$client.close();
+    return result;
+  } catch (error) {
+    db.$client.close();
+    throw error;
+  }
 };
 
 describe('Scheduler concurrency measurement', () => {
@@ -72,7 +132,10 @@ describe('Scheduler concurrency measurement', () => {
         async () => {
           const start = Date.now();
           await sleep(50); // 50ms average
-          latencies['qbittorrent'] = [...(latencies['qbittorrent'] ?? []), Date.now() - start];
+          latencies['qbittorrent'] = [
+            ...(latencies['qbittorrent'] ?? []),
+            Date.now() - start,
+          ];
           return 1;
         },
         { maxAttempts: 3, cooldownMs: 1000 },
@@ -85,7 +148,10 @@ describe('Scheduler concurrency measurement', () => {
         async () => {
           const start = Date.now();
           await sleep(10); // 10ms average
-          latencies['docker'] = [...(latencies['docker'] ?? []), Date.now() - start];
+          latencies['docker'] = [
+            ...(latencies['docker'] ?? []),
+            Date.now() - start,
+          ];
           return 1;
         },
         { maxAttempts: 3, cooldownMs: 1000 },
@@ -98,7 +164,10 @@ describe('Scheduler concurrency measurement', () => {
         async () => {
           const start = Date.now();
           await sleep(100); // 100ms average
-          latencies['prometheus'] = [...(latencies['prometheus'] ?? []), Date.now() - start];
+          latencies['prometheus'] = [
+            ...(latencies['prometheus'] ?? []),
+            Date.now() - start,
+          ];
           return 1;
         },
         { maxAttempts: 3, cooldownMs: 1000 },
@@ -106,14 +175,26 @@ describe('Scheduler concurrency measurement', () => {
       ),
     ];
 
-    const s = createScheduler(tasks, { ...d, concurrency: 4 });
-    await sleep(2000);
+    const completed = successfulRuns({
+      qbittorrent: 1,
+      docker: 1,
+      prometheus: 1,
+    });
+    const s = (activeScheduler = createScheduler(tasks, {
+      ...d,
+      concurrency: 4,
+      onSuccess: completed.onSuccess,
+    }));
+    await completed.wait();
     await s.stop();
-    d.cleanup?.();
 
     // Verify we collected latency data
-    expect(Object.keys(latencies).length).toBeGreaterThan(0);
-    
+    expect(Object.keys(latencies).sort()).toEqual([
+      'docker',
+      'prometheus',
+      'qbittorrent',
+    ]);
+
     // Each integration should have measured at least some runs
     for (const times of Object.values(latencies)) {
       expect(times.length).toBeGreaterThan(0);
@@ -128,7 +209,7 @@ describe('Scheduler concurrency measurement', () => {
     // Simulate integrations with known latencies
     const fastTask = assemble(
       'fast',
-      1000,
+      40,
       async () => {
         await sleep(5);
         return 1;
@@ -148,15 +229,19 @@ describe('Scheduler concurrency measurement', () => {
       250,
     );
 
-    const s = createScheduler([fastTask, slowTask], { ...d, concurrency: 2 });
-    await sleep(1500);
+    const completed = successfulRuns({ fast: 2, slow: 1 });
+    const s = (activeScheduler = createScheduler([fastTask, slowTask], {
+      ...d,
+      concurrency: 2,
+      onSuccess: completed.onSuccess,
+    }));
+    await completed.wait();
     await s.stop();
-    d.cleanup?.();
 
     // Verify both tasks ran
     const fastRuns = d.runLog.forTask('fast');
     const slowRuns = d.runLog.forTask('slow');
-    
+
     expect(fastRuns.length).toBeGreaterThan(0);
     expect(slowRuns.length).toBeGreaterThan(0);
 
@@ -169,13 +254,13 @@ describe('Scheduler concurrency measurement', () => {
     const d = await deps();
 
     // Create 12 integrations (matching real project)
-    const tasks = Array.from({ length: 12 }, (_, i) => 
+    const tasks = Array.from({ length: 12 }, (_, i) =>
       assemble(
         `integration-${i}`,
         5000,
         async () => {
           // Simulate varying latencies
-          const delay = 10 + (i * 5); // 10ms to 65ms
+          const delay = 10 + i * 5; // 10ms to 65ms
           await sleep(delay);
           return i;
         },
@@ -184,15 +269,18 @@ describe('Scheduler concurrency measurement', () => {
       ),
     );
 
-    const s = createScheduler(tasks, { 
-      ...d, 
+    const completed = successfulRuns(
+      Object.fromEntries(tasks.map((task) => [task.key.taskId, 1])),
+    );
+    const s = (activeScheduler = createScheduler(tasks, {
+      ...d,
       concurrency: 4,
       classify: () => ({ cause: 'unknown' }),
-    });
+      onSuccess: completed.onSuccess,
+    }));
 
-    await sleep(3000);
+    await completed.wait();
     await s.stop();
-    d.cleanup?.();
 
     // All tasks should have run at least once
     for (let i = 0; i < 12; i++) {
@@ -204,44 +292,62 @@ describe('Scheduler concurrency measurement', () => {
   test('concurrency limit works correctly with varying task durations', async () => {
     const d = await deps();
 
+    let active = 0;
+    let peak = 0;
+    const running = new Set<string>();
+    const measure = async (id: string, delay: number) => {
+      expect(running.has(id)).toBe(false);
+      running.add(id);
+      active++;
+      peak = Math.max(peak, active);
+      try {
+        await sleep(delay);
+        return 1;
+      } finally {
+        active--;
+        running.delete(id);
+      }
+    };
     const tasks = [
       assemble(
         'quick',
         100,
-        async () => {
-          await sleep(5);
-          return 1;
-        },
+        () => measure('quick', 5),
         { maxAttempts: 3, cooldownMs: 100 },
         50,
       ),
       assemble(
         'medium',
         200,
-        async () => {
-          await sleep(25);
-          return 1;
-        },
+        () => measure('medium', 25),
         { maxAttempts: 3, cooldownMs: 200 },
         50,
       ),
       assemble(
         'slow',
         500,
-        async () => {
-          await sleep(100);
-          return 1;
-        },
+        () => measure('slow', 100),
         { maxAttempts: 3, cooldownMs: 500 },
         150,
       ),
     ];
 
-    const s = createScheduler(tasks, { ...d, concurrency: 2 });
-    await sleep(800);
+    vi.useFakeTimers();
+    const s = (activeScheduler = createScheduler(tasks, {
+      ...d,
+      concurrency: 2,
+    }));
+    await vi.advanceTimersByTimeAsync(120);
     await s.stop();
-    d.cleanup?.();
 
+    expect(peak).toBe(2);
+    expect(active).toBe(0);
+    expect(running.size).toBe(0);
+    for (const task of tasks) {
+      expect(
+        d.runLog.forTask(task.key.taskId).every((r) => r.outcome === 'success'),
+      ).toBe(true);
+    }
     // All tasks should have executed
     expect(d.runLog.forTask('quick').length).toBeGreaterThan(0);
     expect(d.runLog.forTask('medium').length).toBeGreaterThan(0);
@@ -274,18 +380,22 @@ describe('Scheduler concurrency measurement', () => {
       ),
     ];
 
-    let onSlowCalled = false;
-    const s = createScheduler(tasks, {
+    vi.useFakeTimers();
+    const slowTasks: string[] = [];
+    const s = (activeScheduler = createScheduler(tasks, {
       ...d,
       concurrency: 2,
-      onSlow: () => { onSlowCalled = true; },
-    });
+      onSlow: (run) => {
+        slowTasks.push(run.taskId);
+      },
+    }));
 
-    await sleep(1000);
+    await vi.advanceTimersByTimeAsync(200);
     await s.stop();
-    d.cleanup?.();
 
     // Slow task should have been detected
-    expect(onSlowCalled).toBe(true);
+    expect(slowTasks).toEqual(['slow-task']);
+    expect(d.runLog.forTask('fast-task').length).toBeGreaterThan(0);
+    expect(d.runLog.forTask('slow-task').length).toBeGreaterThan(0);
   });
 });
