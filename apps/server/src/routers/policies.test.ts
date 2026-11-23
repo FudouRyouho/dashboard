@@ -5,10 +5,13 @@ import type { DB } from '@dashboard/db';
 // Mock the database functions
 const mockGetAllPoliciesByIntegrationId = vi.fn();
 const mockGetPolicyByIntegrationAndType = vi.fn();
+const mockGetIntegrationById = vi.fn();
 const mockUpsertTaskPolicy = vi.fn();
 const mockDeleteTaskPolicy = vi.fn();
 
 vi.mock('@dashboard/db', () => ({
+  getIntegrationById: (...args: Parameters<typeof mockGetIntegrationById>) =>
+    mockGetIntegrationById(...args),
   getAllPoliciesByIntegrationId: (
     ...args: Parameters<typeof mockGetAllPoliciesByIntegrationId>
   ) => mockGetAllPoliciesByIntegrationId(...args),
@@ -49,6 +52,11 @@ describe('policiesRouter', () => {
   const mockDb = {} as DB;
   const mockCtx = createMockContext(mockDb);
   const integrationId = 'test-integration-1';
+  const kindByTaskType = {
+    calendar: 'sonarr',
+    'media-releases': 'jellyfin',
+    docker: 'docker',
+  } as const;
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -179,6 +187,10 @@ describe('policiesRouter', () => {
     for (const taskType of taskTypes) {
       test(`upserts policy for taskType: ${taskType}`, async () => {
         const input = { ...validInput, taskType, id: `policy-${taskType}-new` };
+        mockGetIntegrationById.mockResolvedValue({
+          id: integrationId,
+          kind: kindByTaskType[taskType],
+        });
         mockUpsertTaskPolicy.mockResolvedValue(undefined);
 
         const caller = policiesRouter.createCaller(mockCtx);
@@ -187,6 +199,67 @@ describe('policiesRouter', () => {
         expect(mockUpsertTaskPolicy).toHaveBeenCalledWith(mockDb, input);
       });
     }
+
+    test('rejects a missing integration before persistence', async () => {
+      mockGetIntegrationById.mockResolvedValue(null);
+      const caller = policiesRouter.createCaller(mockCtx);
+
+      await expect(caller.upsert(validInput)).rejects.toMatchObject({
+        code: 'NOT_FOUND',
+        message: `Integration "${integrationId}" was not found`,
+      });
+      expect(mockUpsertTaskPolicy).not.toHaveBeenCalled();
+    });
+
+    test('rejects an unknown persisted integration kind before persistence', async () => {
+      mockGetIntegrationById.mockResolvedValue({
+        id: integrationId,
+        kind: 'unknown-kind',
+        apiKey: 'must-not-leak',
+        url: 'http://private.test',
+      });
+      const caller = policiesRouter.createCaller(mockCtx);
+
+      await expect(caller.upsert(validInput)).rejects.toMatchObject({
+        code: 'BAD_REQUEST',
+        message: `Integration "${integrationId}" has an unsupported integration kind`,
+      });
+      expect(mockUpsertTaskPolicy).not.toHaveBeenCalled();
+    });
+
+    test('rejects a task capability the integration does not support', async () => {
+      mockGetIntegrationById.mockResolvedValue({
+        id: integrationId,
+        kind: 'docker',
+        apiKey: 'must-not-leak',
+        url: 'http://private.test',
+      });
+      const caller = policiesRouter.createCaller(mockCtx);
+
+      await expect(caller.upsert(validInput)).rejects.toMatchObject({
+        code: 'BAD_REQUEST',
+        message: `Integration "${integrationId}" (docker) does not support task type "calendar"`,
+      });
+      expect(mockUpsertTaskPolicy).not.toHaveBeenCalled();
+    });
+
+    test('propagates integration lookup failures before policy side effects', async () => {
+      const failure = new Error('integration lookup failed');
+      const releaseRuntimeLease = vi.fn();
+      mockGetIntegrationById.mockRejectedValueOnce(failure);
+      const caller = policiesRouter.createCaller({
+        ...mockCtx,
+        releaseRuntimeLease,
+      });
+
+      await expect(caller.upsert(validInput)).rejects.toThrow(failure.message);
+      expect(mockGetIntegrationById).toHaveBeenCalledWith(
+        mockDb,
+        integrationId,
+      );
+      expect(mockUpsertTaskPolicy).not.toHaveBeenCalled();
+      expect(releaseRuntimeLease).not.toHaveBeenCalled();
+    });
 
     test('validates required fields', async () => {
       const caller = policiesRouter.createCaller(mockCtx);
