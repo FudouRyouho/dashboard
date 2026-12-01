@@ -3,7 +3,7 @@ import { integrationPublicSchema } from './integrations';
 
 /** Normalized canonical states (5 states) */
 export type DownloadClientItemState =
-  'leeching' | 'seeding' | 'paused' | 'stalled' | 'unknown';
+  'leeching' | 'paused' | 'seeding' | 'stalled' | 'unknown';
 
 /** Item individual de torrent */
 export const downloadClientItemSchema = z.object({

@@ -89,7 +89,7 @@ export const isResultStatus = (data: unknown): data is ResultStatus => {
 
 export const isDataView = (
   data: unknown,
-): data is 'never-queried' | 'fresh' | 'outdated' | 'missing' => {
+): data is 'fresh' | 'missing' | 'never-queried' | 'outdated' => {
   return ['never-queried', 'fresh', 'outdated', 'missing'].includes(
     data as string,
   );

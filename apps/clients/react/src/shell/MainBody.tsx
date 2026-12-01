@@ -5,7 +5,6 @@ import type {
   DockerContainersResult,
   IntegrationOutput,
   MediaReleasesResult,
-  SystemHealthEntry,
   DownloadClientJobsWithIntegration,
 } from '@dashboard/contracts';
 import type { ServerMetrics } from '@dashboard/contracts';
@@ -21,6 +20,7 @@ import { IntegrationsBase } from '../sections/integrations/IntegrationsBase';
 import * as api from '../api/client';
 
 type FetchError = { message: string; reason?: string } | null;
+interface Rejection { message: string; cause?: { code?: string } }
 
 export function MainBody() {
   const [calGroups, setCalGroups] = useState<CalendarResult[]>([]);
@@ -41,27 +41,27 @@ export function MainBody() {
     void Promise.allSettled([
       api.fetchCalendarEvents().then(
         (r) => { if (r) setCalGroups(r); },
-        (e) => { setCalError({ message: e.message, reason: (e as any).cause?.code }); }
+        (e: Rejection) => { setCalError({ message: e.message, reason: e.cause?.code }); }
       ),
       api.fetchMediaReleases().then(
         (r) => { if (r) setMediaGroups(r); },
-        (e) => { setMediaError({ message: e.message, reason: (e as any).cause?.code }); }
+        (e: Rejection) => { setMediaError({ message: e.message, reason: e.cause?.code }); }
       ),
       api.fetchDockerContainers().then(
         (r) => { if (r) setDockerServers(r); },
-        (e) => { setDockerError({ message: e.message, reason: (e as any).cause?.code }); }
+        (e: Rejection) => { setDockerError({ message: e.message, reason: e.cause?.code }); }
       ),
       api.fetchSystemHealth().then(
-        (r) => { if (r) setHealthMetrics((r as SystemHealthEntry[]).flatMap((e) => e.metrics)); },
-        (e) => { setHealthError({ message: e.message, reason: (e as any).cause?.code }); }
+        (r) => { if (r) setHealthMetrics(r.flatMap((e) => e.metrics)); },
+        (e: Rejection) => { setHealthError({ message: e.message, reason: e.cause?.code }); }
       ),
       api.fetchIntegrations().then(
         (r) => { if (r) setInts(r); },
-        (e) => { setIntsError({ message: e.message, reason: (e as any).cause?.code }); }
+        (e: Rejection) => { setIntsError({ message: e.message, reason: e.cause?.code }); }
       ),
       api.fetchDownloads().then(
         (r) => { if (r) setDownloadsClients(r); },
-        (e) => { setDownloadsError({ message: e.message, reason: (e as any).cause?.code }); }
+        (e: Rejection) => { setDownloadsError({ message: e.message, reason: e.cause?.code }); }
       ),
     ]).finally(() => setLoading(false));
   }, []);

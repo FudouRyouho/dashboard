@@ -1,4 +1,4 @@
-import { CalendarEvent } from './calendar';
+import type { CalendarEvent } from './calendar';
 import type { ResultStatus } from './result';
 
 /**
@@ -8,7 +8,7 @@ import type { ResultStatus } from './result';
  * - 'outdated': Data was obtained previously but last attempt failed, data may be stale
  * - 'missing': Attempted to query but no data was obtained
  */
-export type DataView = 'never-queried' | 'fresh' | 'outdated' | 'missing';
+export type DataView = 'fresh' | 'missing' | 'never-queried' | 'outdated';
 
 /**
  * Translates a ResultStatus (attempt outcome + data presence) into a DataView lifecycle state.

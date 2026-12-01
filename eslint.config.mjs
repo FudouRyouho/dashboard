@@ -6,16 +6,18 @@ export const baseConfig = tseslint.config(
     ignores: [
       '**/node_modules/**',
       'references/**',
+      '.claude/worktrees/**',
+      '**/coverage/**',
       '**/*.test.*',
       'eslint.config.mjs',
     ],
   },
-  ...tseslint.configs.recommendedTypeChecked,
   {
     files: ['**/*.ts', '**/*.tsx'],
+    extends: [tseslint.configs.recommendedTypeChecked],
     languageOptions: {
       parserOptions: {
-        projectService: true,
+        projectService: { allowDefaultProject: ['vitest.config.ts'] },
         tsconfigRootDir: import.meta.dirname,
       },
     },
@@ -36,3 +38,5 @@ export const baseConfig = tseslint.config(
   },
   eslintConfigPrettier,
 );
+
+export default baseConfig;
