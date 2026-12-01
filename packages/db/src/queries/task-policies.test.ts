@@ -1,7 +1,6 @@
 import { test, expect } from 'vitest';
 import { randomUUID } from 'node:crypto';
-import { unlinkSync } from 'node:fs';
-import { initializeDatabase } from '@dashboard/db';
+import { createConnection, runMigrations } from '@dashboard/db';
 import {
   getAllPoliciesByIntegrationId,
   getPolicyByIntegrationAndType,
@@ -10,20 +9,17 @@ import {
 } from './task-policies.js';
 import { upsertIntegration } from './integrations.js';
 
-const tempPath = () => `./data/test-policies-${randomUUID()}.sqlite`;
 const migrationsFolder = new URL('../../migrations', import.meta.url).pathname;
 
 async function withTempDb<T>(
-  fn: (db: Awaited<ReturnType<typeof initializeDatabase>>) => Promise<T>,
+  fn: (db: ReturnType<typeof createConnection>) => Promise<T>,
 ): Promise<T> {
-  const path = tempPath();
-  const db = await initializeDatabase({ path, migrationsFolder });
+  const db = createConnection(':memory:');
   try {
+    await runMigrations(db, migrationsFolder);
     return await fn(db);
   } finally {
-    try {
-      unlinkSync(path);
-    } catch {}
+    db.$client.close();
   }
 }
 
@@ -199,6 +195,51 @@ test('upsertTaskPolicy updates existing policy', async () => {
     expect(result!.everyMs).toBe(7200000);
     expect(result!.runOnStart).toBe(false);
     expect(result!.failureMaxAttempts).toBe(5);
+  });
+});
+
+test('upsertTaskPolicy updates the existing row when input ID differs', async () => {
+  await withTempDb(async (db) => {
+    const integrationId = randomUUID();
+    const existingId = randomUUID();
+
+    await upsertIntegration(db, {
+      id: integrationId,
+      kind: 'sonarr',
+      name: 'TestSonarr',
+      url: 'http://localhost:8989',
+    });
+
+    await upsertTaskPolicy(db, {
+      id: existingId,
+      integrationId,
+      taskType: 'calendar',
+      everyMs: 14400000,
+      runOnStart: true,
+      expectedDurationMs: 3000,
+      failureMaxAttempts: 3,
+      failureCooldownMs: 60000,
+    });
+
+    await upsertTaskPolicy(db, {
+      id: randomUUID(),
+      integrationId,
+      taskType: 'calendar',
+      everyMs: 7200000,
+      runOnStart: false,
+      expectedDurationMs: 4000,
+      failureMaxAttempts: 5,
+      failureCooldownMs: 120000,
+    });
+
+    const policies = await getAllPoliciesByIntegrationId(db, integrationId);
+    expect(policies).toHaveLength(1);
+    expect(policies[0]!.id).toBe(existingId);
+    expect(policies[0]!.everyMs).toBe(7200000);
+    expect(policies[0]!.runOnStart).toBe(false);
+    expect(policies[0]!.expectedDurationMs).toBe(4000);
+    expect(policies[0]!.failureMaxAttempts).toBe(5);
+    expect(policies[0]!.failureCooldownMs).toBe(120000);
   });
 });
 

@@ -1,11 +1,65 @@
-import { createTRPCRouter, publicProcedure } from '../trpc';
-import { z } from 'zod';
+import { createTRPCRouter, publicProcedure, type TRPCContext } from '../trpc';
+import { TRPCError } from '@trpc/server';
+import { getIntegrationFactory } from '@dashboard/integrations';
 import {
   getAllPoliciesByIntegrationId,
+  getIntegrationById,
   getPolicyByIntegrationAndType,
   upsertTaskPolicy,
   deleteTaskPolicy,
 } from '@dashboard/db';
+import { z } from 'zod';
+import { RuntimeManagerStoppingError } from '../runtime/runtime-manager';
+
+const taskCapability = {
+  calendar: 'calendar',
+  'media-releases': 'mediaReleases',
+  docker: 'docker',
+} as const;
+
+type PolicyTaskType = keyof typeof taskCapability;
+
+async function validatePolicyCapability(
+  ctx: TRPCContext,
+  integrationId: string,
+  taskType: PolicyTaskType,
+): Promise<void> {
+  const integration = await getIntegrationById(ctx.db, integrationId);
+  if (!integration) {
+    throw new TRPCError({
+      code: 'NOT_FOUND',
+      message: `Integration "${integrationId}" was not found`,
+    });
+  }
+
+  const factory = getIntegrationFactory(integration.kind);
+  if (!factory) {
+    throw new TRPCError({
+      code: 'BAD_REQUEST',
+      message: `Integration "${integrationId}" has an unsupported integration kind`,
+    });
+  }
+
+  if (!factory.metadata.capabilities.includes(taskCapability[taskType])) {
+    throw new TRPCError({
+      code: 'BAD_REQUEST',
+      message: `Integration "${integrationId}" (${integration.kind}) does not support task type "${taskType}"`,
+    });
+  }
+}
+
+async function reconcilePersistedPolicy(ctx: TRPCContext): Promise<void> {
+  const manager = ctx.runtimeManager;
+  if (!manager) return;
+
+  ctx.releaseRuntimeLease?.();
+  try {
+    await manager.reconcile();
+  } catch (error) {
+    if (!(error instanceof RuntimeManagerStoppingError)) throw error;
+    // Keep persisted desired state authoritative if shutdown blocks application.
+  }
+}
 
 export const policiesRouter = createTRPCRouter({
   listByIntegration: publicProcedure
@@ -43,7 +97,9 @@ export const policiesRouter = createTRPCRouter({
       }),
     )
     .mutation(async ({ ctx, input }) => {
+      await validatePolicyCapability(ctx, input.integrationId, input.taskType);
       await upsertTaskPolicy(ctx.db, input);
+      await reconcilePersistedPolicy(ctx);
     }),
 
   delete: publicProcedure
@@ -55,5 +111,6 @@ export const policiesRouter = createTRPCRouter({
     )
     .mutation(async ({ ctx, input }) => {
       await deleteTaskPolicy(ctx.db, input.integrationId, input.taskType);
+      await reconcilePersistedPolicy(ctx);
     }),
 });

@@ -114,7 +114,7 @@ export async function upsertTaskPolicy(
         failureMaxAttempts: serializedInput.failureMaxAttempts,
         failureCooldownMs: serializedInput.failureCooldownMs,
       })
-      .where(eq(taskPolicies.id, input.id));
+      .where(eq(taskPolicies.id, existing.id));
   } else {
     await db.insert(taskPolicies).values(serializedInput);
   }

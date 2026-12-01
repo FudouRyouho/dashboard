@@ -1,7 +1,5 @@
-import { describe, test, expect, afterEach } from 'vitest';
-import { randomUUID } from 'node:crypto';
-import { unlinkSync } from 'node:fs';
-import { initializeDatabase } from '@dashboard/db';
+import { describe, test, expect, afterEach, vi } from 'vitest';
+import { createConnection, runMigrations } from '@dashboard/db';
 import {
   createRunLogDB,
   createSnapshotStoreDB,
@@ -12,6 +10,51 @@ import {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const key = (taskId: string): SnapshotKey<number> => ({ taskId });
+const until = (ready: () => boolean) =>
+  vi.waitFor(() => expect(ready()).toBe(true), { interval: 5, timeout: 2000 });
+const waitForSignal = async (signal: Promise<void>, timeoutMs = 8000) => {
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      signal,
+      new Promise<never>((_, reject) => {
+        timeout = setTimeout(
+          () =>
+            reject(
+              new Error(
+                `Timed out waiting for scheduler completion after ${timeoutMs}ms`,
+              ),
+            ),
+          timeoutMs,
+        );
+      }),
+    ]);
+  } finally {
+    if (timeout !== undefined) clearTimeout(timeout);
+  }
+};
+
+const successfulRuns = (required: Record<string, number>) => {
+  const counts = new Map<string, number>();
+  let finish!: () => void;
+  const done = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+
+  return {
+    onSuccess: ({ taskId }: { taskId: string }) => {
+      counts.set(taskId, (counts.get(taskId) ?? 0) + 1);
+      if (
+        Object.entries(required).every(
+          ([id, count]) => (counts.get(id) ?? 0) >= count,
+        )
+      ) {
+        finish();
+      }
+    },
+    wait: () => waitForSignal(done),
+  };
+};
 
 const assemble = <T>(
   taskId: string,
@@ -27,44 +70,54 @@ const assemble = <T>(
   run,
 });
 
-let d: Awaited<ReturnType<typeof deps>>;
+let scheduler: ReturnType<typeof createScheduler> | undefined;
+let cleanup: (() => void) | undefined;
 
 afterEach(async () => {
-  if (d) {
+  try {
+    await scheduler?.stop();
+  } finally {
+    scheduler = undefined;
+    const close = cleanup;
+    cleanup = undefined;
     try {
-      d.cleanup();
-    } catch {}
+      close?.();
+    } finally {
+      vi.useRealTimers();
+    }
   }
 });
 
 const deps = async () => {
-  const tempPath = `./data/test-scheduler-${randomUUID()}.sqlite`;
   const migrationsFolder = new URL(
     '../../../packages/db/migrations',
     import.meta.url,
   ).pathname;
-  const db = await initializeDatabase({ path: tempPath, migrationsFolder });
-  return {
-    store: createSnapshotStoreDB(db),
-    runLog: createRunLogDB<string>(db),
-    classify: () => ({ cause: 'unreachable' as const }),
-    now: function () {
-      return new Date();
-    },
-    concurrency: 4,
-    drainMs: 300,
-    cleanup: () => {
-      try {
-        unlinkSync(tempPath);
-      } catch {}
-    },
-  };
+  const db = createConnection(':memory:');
+  try {
+    await runMigrations(db, migrationsFolder);
+    const result = {
+      store: createSnapshotStoreDB(db),
+      runLog: createRunLogDB<string>(db),
+      classify: () => ({ cause: 'unreachable' as const }),
+      now: function () {
+        return new Date();
+      },
+      concurrency: 4,
+      drainMs: 300,
+    };
+    cleanup = () => db.$client.close();
+    return result;
+  } catch (error) {
+    db.$client.close();
+    throw error;
+  }
 };
 
 describe('Scheduler', () => {
   describe('concurrency', () => {
     test('prevents concurrent execution of the same task', async () => {
-      d = await deps();
+      const d = await deps();
       let lives = 0;
       let peak = 0;
       const def = assemble('a', 30, async () => {
@@ -74,19 +127,24 @@ describe('Scheduler', () => {
         lives--;
         return 1;
       });
-      const s = createScheduler<string>([def], d);
-      await sleep(400);
-      await sleep(50);
+      const completed = successfulRuns({ a: 2 });
+      const s = (scheduler = createScheduler<string>([def], {
+        ...d,
+        onSuccess: completed.onSuccess,
+      }));
+      await completed.wait();
       await s.stop();
       expect(peak).toBe(1);
+      expect(lives).toBe(0);
+      expect(d.runLog.forTask('a').length).toBeGreaterThanOrEqual(2);
     });
 
     test('concurrency limit bounds running tasks', async () => {
-      d = await deps();
+      const d = await deps();
       let lives = 0;
       let peak = 0;
       const tasks = Array.from({ length: 10 }, (_, i) =>
-        assemble(`t${i}`, 200, async () => {
+        assemble(`t${i}`, 60_000, async () => {
           lives++;
           peak = Math.max(peak, lives);
           await sleep(80);
@@ -94,10 +152,18 @@ describe('Scheduler', () => {
           return i;
         }),
       );
-      const s = createScheduler<string>(tasks, { ...d, concurrency: 3 });
-      await sleep(250);
-      await sleep(50);
+      const completed = successfulRuns(
+        Object.fromEntries(tasks.map((task) => [task.key.taskId, 1])),
+      );
+      const s = (scheduler = createScheduler<string>(tasks, {
+        ...d,
+        concurrency: 3,
+        onSuccess: completed.onSuccess,
+      }));
+      await completed.wait();
       await s.stop();
+      expect(peak).toBe(3);
+      expect(lives).toBe(0);
       expect(
         peak <= 3,
         `global peak was ${peak}, with a ceiling of 3`,
@@ -107,7 +173,7 @@ describe('Scheduler', () => {
 
   describe('snapshot', () => {
     test('only successful runs write to snapshot store', async () => {
-      d = await deps();
+      const d = await deps();
       let n = 0;
       const def = assemble(
         'b',
@@ -119,8 +185,10 @@ describe('Scheduler', () => {
         },
         { maxAttempts: 3, cooldownMs: 60_000 },
       );
-      const s = createScheduler<string>([def], d);
-      await sleep(200);
+      const s = (scheduler = createScheduler<string>([def], d));
+      await until(() =>
+        d.runLog.forTask('b').some((r) => r.outcome === 'failure'),
+      );
       await s.stop();
       const snapshot = d.store.get(key('b'));
       expect(snapshot?.data).toBe(42);
@@ -133,21 +201,29 @@ describe('Scheduler', () => {
 
   describe('abort handling', () => {
     test('stop() cancels in-flight run and marks as aborted', async () => {
-      d = await deps();
+      const d = await deps();
+      let started = false;
+      let aborted = false;
       const def = assemble('c', 1000, async (signal) => {
-        await new Promise((resolve, reject) => {
-          const t = setTimeout(resolve, 5005);
-          signal.addEventListener('abort', () => {
-            clearTimeout(t);
-            reject(new Error('AbortError'));
-          });
+        await new Promise<void>((_resolve, reject) => {
+          signal.addEventListener(
+            'abort',
+            () => {
+              aborted = true;
+              reject(new Error('AbortError'));
+            },
+            { once: true },
+          );
+          started = true;
         });
         return 1;
       });
-      const s = createScheduler<string>([def], d);
-      await sleep(60);
-      await sleep(20);
+      const s = (scheduler = createScheduler<string>([def], d));
+      await until(() => started);
       await s.stop();
+      await until(() => d.runLog.last('c')?.outcome === 'aborted');
+      expect(aborted).toBe(true);
+      expect(d.runLog.forTask('c')).toHaveLength(1);
       expect(d.runLog.last('c')?.outcome).toBe('aborted');
       expect(d.store.get(key('c'))).toBe(undefined);
     });
@@ -155,7 +231,8 @@ describe('Scheduler', () => {
 
   describe('failure policy', () => {
     test('after max attempts, task respects cooldown period', async () => {
-      d = await deps();
+      const d = await deps();
+      vi.useFakeTimers();
       let attempts = 0;
       const def = assemble(
         'd',
@@ -166,51 +243,63 @@ describe('Scheduler', () => {
         },
         { maxAttempts: 3, cooldownMs: 300 },
       );
-      const s = createScheduler<string>([def], d);
-      await sleep(200);
-      const during = attempts;
-      await sleep(300);
-      await sleep(50);
+      const s = (scheduler = createScheduler<string>([def], d));
+      await vi.advanceTimersByTimeAsync(60);
+      expect(attempts).toBe(3);
+      expect(d.runLog.forTask('d')).toHaveLength(3);
+      await vi.advanceTimersByTimeAsync(299);
+      expect(attempts).toBe(3);
+      expect(d.runLog.forTask('d')).toHaveLength(3);
+      expect(d.store.get(key('d'))).toBeUndefined();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(attempts).toBe(4);
+      expect(d.runLog.forTask('d')).toHaveLength(4);
+      expect(d.runLog.forTask('d').every((r) => r.outcome === 'failure')).toBe(
+        true,
+      );
       await s.stop();
-      expect(
-        during >= 2,
-        `Should see at least 2 attempts before cooldown, got ${during}`,
-      ).toBeTruthy();
-      expect(
-        attempts > during,
-        `Should run again after cooldown, got ${attempts} total`,
-      ).toBeTruthy();
     });
 
     test('successful run resets failure counter', async () => {
-      d = await deps();
+      const d = await deps();
+      vi.useFakeTimers();
       let n = 0;
+      let failAgain = false;
       const def = assemble(
         'e',
         30,
         async () => {
           n++;
-          if (n === 1) throw new Error('first fails');
+          if (n === 1 || failAgain) throw new Error('fails');
           return n;
         },
         { maxAttempts: 2, cooldownMs: 60_000 },
       );
-      const s = createScheduler<string>([def], d);
-      await sleep(200);
-      await s.stop();
+      const s = (scheduler = createScheduler<string>([def], d));
+      await vi.advanceTimersByTimeAsync(60);
+      expect(n).toBe(3);
       const outcomes = [
         ...d.runLog.forTask('e').map((r) => r.outcome),
       ].reverse();
-      expect(outcomes[0]).toBe('failure');
-      expect(
-        outcomes.slice(1).every((o) => o === 'success'),
-        `subsequent runs after success should succeed`,
-      ).toBeTruthy();
-      expect(n >= 2, `total runs should be at least 2`).toBeTruthy();
+      expect(outcomes).toEqual(['failure', 'success', 'success']);
+      expect(d.store.get(key('e'))?.data).toBe(3);
+      failAgain = true;
+      await vi.advanceTimersByTimeAsync(30);
+      expect(n).toBe(4);
+      await vi.advanceTimersByTimeAsync(30);
+      expect(n).toBe(5);
+      await vi.advanceTimersByTimeAsync(59_999);
+      expect(n).toBe(5);
+      expect(d.runLog.forTask('e')).toHaveLength(5);
+      expect(d.store.get(key('e'))?.data).toBe(3);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(n).toBe(6);
+      await s.stop();
     });
 
     test('zero cooldown retries immediately after max attempts', async () => {
-      d = await deps();
+      const d = await deps();
+      vi.useFakeTimers();
       let attempts = 0;
       const def = assemble(
         'immediate-retry',
@@ -221,17 +310,26 @@ describe('Scheduler', () => {
         },
         { maxAttempts: 2, cooldownMs: 0 },
       );
-      const s = createScheduler<string>([def], d);
-      await sleep(200);
-      await s.stop();
+      const s = (scheduler = createScheduler<string>([def], d));
+      await vi.advanceTimersByTimeAsync(30);
+      expect(attempts).toBe(2);
+      await vi.advanceTimersByTimeAsync(29);
+      expect(attempts).toBe(2);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(attempts).toBe(3);
+      expect(d.runLog.forTask('immediate-retry')).toHaveLength(3);
       expect(
-        attempts >= 2,
-        `cooldown=0 should retry immediately, got ${attempts}`,
-      ).toBeTruthy();
+        d.runLog
+          .forTask('immediate-retry')
+          .every((r) => r.outcome === 'failure'),
+      ).toBe(true);
+      expect(d.store.get(key('immediate-retry'))).toBeUndefined();
+      await s.stop();
     });
 
     test('single attempt triggers cooldown after failure', async () => {
-      d = await deps();
+      const d = await deps();
+      vi.useFakeTimers();
       let attempts = 0;
       const def = assemble(
         'single-attempt',
@@ -242,13 +340,24 @@ describe('Scheduler', () => {
         },
         { maxAttempts: 1, cooldownMs: 100 },
       );
-      const s = createScheduler<string>([def], d);
-      await sleep(200);
-      await s.stop();
+      const s = (scheduler = createScheduler<string>([def], d));
+      await vi.advanceTimersByTimeAsync(99);
+      expect(attempts).toBe(1);
+      expect(d.runLog.forTask('single-attempt')).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(attempts).toBe(1);
+      await vi.advanceTimersByTimeAsync(19);
+      expect(attempts).toBe(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(attempts).toBe(2);
+      expect(d.runLog.forTask('single-attempt')).toHaveLength(2);
       expect(
-        attempts >= 2,
-        `maxAttempts=1 should run at least 2 times, got ${attempts}`,
-      ).toBeTruthy();
+        d.runLog
+          .forTask('single-attempt')
+          .every((r) => r.outcome === 'failure'),
+      ).toBe(true);
+      expect(d.store.get(key('single-attempt'))).toBeUndefined();
+      await s.stop();
     });
   });
 });
