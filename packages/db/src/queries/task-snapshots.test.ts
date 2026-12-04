@@ -1,7 +1,5 @@
 import { test, expect } from 'vitest';
-import { randomUUID } from 'node:crypto';
-import { unlinkSync } from 'node:fs';
-import { initializeDatabase } from '@dashboard/db';
+import { createConnection, runMigrations } from '@dashboard/db';
 import {
   getTaskSnapshot,
   upsertTaskSnapshot,
@@ -9,20 +7,17 @@ import {
 } from './task-snapshots.js';
 import { taskSnapshots } from '../schemas/tasks';
 
-const tempPath = () => `./data/test-task-snapshots-${randomUUID()}.sqlite`;
 const migrationsFolder = new URL('../../migrations', import.meta.url).pathname;
 
 async function withTempDb<T>(
-  fn: (db: Awaited<ReturnType<typeof initializeDatabase>>) => Promise<T>,
+  fn: (db: ReturnType<typeof createConnection>) => Promise<T>,
 ): Promise<T> {
-  const path = tempPath();
-  const db = await initializeDatabase({ path, migrationsFolder });
+  const db = createConnection(':memory:');
   try {
+    await runMigrations(db, migrationsFolder);
     return await fn(db);
   } finally {
-    try {
-      unlinkSync(path);
-    } catch {}
+    db.$client.close();
   }
 }
 
@@ -53,7 +48,6 @@ test('upsertTaskSnapshot updates existing snapshot', async () => {
     const updatedData = { events: [{ title: 'New Event' }], count: 10 };
 
     upsertTaskSnapshot(db, taskId, initialData);
-    await new Promise((r) => setTimeout(r, 10));
     upsertTaskSnapshot(db, taskId, updatedData);
 
     const snapshot = getTaskSnapshot(db, taskId);

@@ -1,11 +1,10 @@
-const { defineConfig } = require('vitest/config');
-const path = require('path');
+import path from 'node:path';
+import { defineConfig } from 'vitest/config';
 
-module.exports = defineConfig({
+export default defineConfig({
   test: {
     root: '.',
     environment: 'node',
-    singleThread: true,
     testTimeout: 120000,
     include: [
       'packages/*/src/**/*.test.ts',
