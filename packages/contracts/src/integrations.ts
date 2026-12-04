@@ -3,7 +3,7 @@ import { integrationKinds } from './kinds';
 import type { IntegrationKind } from './kinds';
 
 // Secret requirement per integration kind
-export type SecretRequirement = { kind: string; required: boolean };
+export interface SecretRequirement { kind: string; required: boolean }
 
 export const secretRequirements: Record<IntegrationKind, SecretRequirement[]> =
   {

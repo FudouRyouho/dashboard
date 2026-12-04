@@ -88,8 +88,8 @@ export const mediaReleasesResultArraySchema = z.array(mediaReleasesResultSchema)
  * Tipado explícito para evitar que Zod infiera `unknown` en el campo `status`.
  * `z.infer` no propaga correctamente el tipo extendido en algunas versiones.
  */
-export type MediaReleasesResult = {
+export interface MediaReleasesResult {
   integration: z.infer<typeof integrationPublicSchema>;
   releases: z.infer<typeof mediaReleasesResponseSchema>;
   status: ResultStatus;
-};
+}

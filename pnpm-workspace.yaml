@@ -6,7 +6,7 @@ packages:
 allowBuilds:
   better-sqlite3: false
   esbuild: true
-  msw: set this to true or false
+  msw: false
 
 catalog:
   '@tanstack/react-query': '5.90.5'

@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main, QA]
+  pull_request:
+    branches: [master, main, QA]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Prepare test data directory
+        run: mkdir -p data
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Lint contracts and React client sources
+        run: ./node_modules/.bin/eslint packages/contracts/src apps/clients/react/src
+
+      - name: Test with coverage
+        run: pnpm test:coverage
+
+      - name: Upload coverage
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-report
+          path: coverage/
+          retention-days: 30
