@@ -49,27 +49,48 @@ describe('systemHealthRouter', () => {
   });
 
   describe('getMetrics', () => {
-    test('returns metrics for a specific server', async () => {
+    test('returns metrics for a discovered server instance', async () => {
+      const server = '10.0.0.1:9100';
+      const metrics = {
+        server,
+        cpu: { usagePercent: 42.5, temperatureCelsius: null },
+        memory: { totalBytes: null, availableBytes: null, usagePercent: null },
+        disks: [],
+        network: [],
+        sensors: [],
+      };
       const integration = createTestIntegration('prometheus', {
         id: 'prom-1',
         name: 'Prometheus',
+        getDiscoveredDataAsync: vi.fn().mockResolvedValue({
+          instances: [server],
+          queryResults: new Map(),
+        }),
+        getServerMetricsAsync: vi.fn().mockResolvedValue(metrics),
       });
       const ctx = createTestTRPCContext({ integrations: [integration] });
       const caller = systemHealthRouter.createCaller(ctx);
 
-      const result = await caller.getMetrics({ server: '10.0.0.1:9100' });
-      expect(result).toBeDefined();
+      const result = await caller.getMetrics({ server });
+      expect(result).not.toBeNull();
+      expect(result!.integration.id).toBe('prom-1');
+      expect(result!.integration.kind).toBe('prometheus');
+      expect(result!.metrics).toEqual([metrics]);
     });
 
-    test('returns null when integration not found', async () => {
+    test('returns null when no integration discovers the server instance', async () => {
       const integration = createTestIntegration('prometheus', {
         id: 'prom-1',
         name: 'Prometheus',
+        getDiscoveredDataAsync: vi.fn().mockResolvedValue({
+          instances: ['10.0.0.1:9100'],
+          queryResults: new Map(),
+        }),
       });
       const ctx = createTestTRPCContext({ integrations: [integration] });
       const caller = systemHealthRouter.createCaller(ctx);
 
-      const result = await caller.getMetrics({ server: 'nonexistent' });
+      const result = await caller.getMetrics({ server: 'missing:9100' });
       expect(result).toBeNull();
     });
   });
@@ -95,20 +116,23 @@ describe('systemHealthRouter', () => {
       expect(result).toEqual([]);
     });
 
-    test('getMetrics when getDiscoveredDataAsync rejects returns entry with empty metrics', async () => {
+    test('returns empty metrics when retrieving a discovered instance fails', async () => {
+      const server = 'node-fail:9100';
       const integration = createTestIntegration('prometheus', {
         id: 'prom-fail',
         name: 'Failing Prometheus',
-        getDiscoveredDataAsync: vi
+        getDiscoveredDataAsync: vi.fn().mockResolvedValue({
+          instances: [server],
+          queryResults: new Map(),
+        }),
+        getServerMetricsAsync: vi
           .fn()
           .mockRejectedValue(errorFixtures.integration.timeout()),
-        getServerMetricsAsync: vi.fn(),
       });
       const ctx = createTestTRPCContext({ integrations: [integration] });
       const caller = systemHealthRouter.createCaller(ctx);
 
-      // The 'server' input matches the integration's publicIntegration.id
-      const result = await caller.getMetrics({ server: 'prom-fail' });
+      const result = await caller.getMetrics({ server });
       expect(result).not.toBeNull();
       expect(result!.integration.id).toBe('prom-fail');
       expect(result!.metrics).toEqual([]);
