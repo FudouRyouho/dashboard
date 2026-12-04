@@ -1,30 +1,26 @@
 import { test, expect } from 'vitest';
-import { randomUUID } from 'node:crypto';
-import { unlinkSync } from 'node:fs';
 import {
-  initializeDatabase,
+  createConnection,
+  runMigrations,
   purgeTaskRunsOlderThan,
   insertTaskRun,
 } from '@dashboard/db';
 import { createRunLogDB } from '.';
 
-const tempPath = () => `./data/test-purge-${randomUUID()}.sqlite`;
 const migrationsFolder = new URL(
   '../../../packages/db/migrations',
   import.meta.url,
 ).pathname;
 
 async function withTempDb<T>(
-  fn: (db: Awaited<ReturnType<typeof initializeDatabase>>) => Promise<T>,
+  fn: (db: ReturnType<typeof createConnection>) => Promise<T>,
 ): Promise<T> {
-  const path = tempPath();
-  const db = await initializeDatabase({ path, migrationsFolder });
+  const db = createConnection(':memory:');
   try {
+    await runMigrations(db, migrationsFolder);
     return await fn(db);
   } finally {
-    try {
-      unlinkSync(path);
-    } catch {}
+    db.$client.close();
   }
 }
 
@@ -50,16 +46,18 @@ test('purge deletes exactly rows before cutoff', async () => {
     ];
 
     // Insert one row per time
-    for (const startedAt of testTimes) {
-      insertTaskRun(db, {
-        taskId: 'purge-test',
-        startedAt,
-        durationMs: 100,
-        outcome: 'success',
-        cause: null,
-        detail: null,
-      });
-    }
+    db.$client.transaction(() => {
+      for (const startedAt of testTimes) {
+        insertTaskRun(db, {
+          taskId: 'purge-test',
+          startedAt,
+          durationMs: 100,
+          outcome: 'success',
+          cause: null,
+          detail: null,
+        });
+      }
+    })();
 
     const result = purgeTaskRunsOlderThan(db, cutoff);
 
@@ -68,10 +66,13 @@ test('purge deletes exactly rows before cutoff', async () => {
 
     // Verify remaining rows using runLog
     const runLog = createRunLogDB<string>(db);
-    expect(
-      runLog.forTask('purge-test').length >= 3,
-      'should have at least 3 remaining rows',
-    );
+    const survivors = runLog.forTask('purge-test');
+    expect(survivors).toHaveLength(3);
+    expect(survivors.map((run) => run.startedAt)).toEqual([
+      now,
+      new Date(now.getTime() - 1 * 24 * 60 * 60 * 1000),
+      new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000),
+    ]);
   });
 });
 
@@ -91,24 +92,27 @@ test('purge handles extreme dates correctly', async () => {
       (_, i) => new Date(now.getTime() - i * 10), // Last 100 * 10ms = ~1 second
     );
 
-    for (const startedAt of recentTimes) {
-      insertTaskRun(db, {
-        taskId: 'recent-test',
-        startedAt,
-        durationMs: 100,
-        outcome: 'success',
-        cause: null,
-        detail: null,
-      });
-    }
+    db.$client.transaction(() => {
+      for (const startedAt of recentTimes) {
+        insertTaskRun(db, {
+          taskId: 'recent-test',
+          startedAt,
+          durationMs: 100,
+          outcome: 'success',
+          cause: null,
+          detail: null,
+        });
+      }
+    })();
 
     // Cutoff in the past (before all recent data) -> nothing deleted
     const pastCutoff = new Date(now.getTime() - 2000); // 2 seconds ago
     const recentResult = purgeTaskRunsOlderThan(db, pastCutoff);
     expect(recentResult.deleted).toBe(0);
+    expect(createRunLogDB<string>(db).forTask('recent-test')).toHaveLength(100);
   });
 
-  // Case B: All rows old (31 to 60 days ago)
+  // Case B: All rows old (31 to 130 days ago)
   await withTempDb(async (db) => {
     const oldEnd = new Date(now.getTime() - 31 * 24 * 60 * 60 * 1000); // 31 days ago (most recent)
     const oldTimes = Array.from(
@@ -116,22 +120,31 @@ test('purge handles extreme dates correctly', async () => {
       (_, i) => new Date(oldEnd.getTime() - i * 24 * 60 * 60 * 1000), // 31 to 130 days ago
     );
 
-    for (const startedAt of oldTimes) {
-      insertTaskRun(db, {
-        taskId: 'old-test',
-        startedAt,
-        durationMs: 100,
-        outcome: 'success',
-        cause: null,
-        detail: null,
-      });
-    }
+    db.$client.transaction(() => {
+      for (const startedAt of oldTimes) {
+        insertTaskRun(db, {
+          taskId: 'old-test',
+          startedAt,
+          durationMs: 100,
+          outcome: 'success',
+          cause: null,
+          detail: null,
+        });
+      }
+    })();
 
-    // Cutoff at 30 days ago -> all 100 old rows (31-60 days) are deleted
+    // Cutoff at 30 days ago -> all 100 old rows (31-130 days) are deleted
     const oldResult = purgeTaskRunsOlderThan(
       db,
       new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000),
     );
     expect(oldResult.deleted).toBe(100);
+    expect(createRunLogDB<string>(db).forTask('old-test')).toHaveLength(0);
+    expect(
+      purgeTaskRunsOlderThan(
+        db,
+        new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000),
+      ).deleted,
+    ).toBe(0);
   });
 });

@@ -1,7 +1,6 @@
 import { test, expect } from 'vitest';
 import { randomUUID } from 'node:crypto';
-import { unlinkSync } from 'node:fs';
-import { initializeDatabase } from '@dashboard/db';
+import { createConnection, runMigrations } from '@dashboard/db';
 import {
   getAllIntegrations,
   getIntegrationById,
@@ -10,21 +9,19 @@ import {
   deleteIntegration,
   type UpsertIntegrationInput,
 } from './integrations.js';
+import { integrationInstances } from '../schemas/integrations';
 
-const tempPath = () => `./data/test-integrations-${randomUUID()}.sqlite`;
 const migrationsFolder = new URL('../../migrations', import.meta.url).pathname;
 
 async function withTempDb<T>(
-  fn: (db: Awaited<ReturnType<typeof initializeDatabase>>) => Promise<T>,
+  fn: (db: ReturnType<typeof createConnection>) => Promise<T>,
 ): Promise<T> {
-  const path = tempPath();
-  const db = await initializeDatabase({ path, migrationsFolder });
+  const db = createConnection(':memory:');
   try {
+    await runMigrations(db, migrationsFolder);
     return await fn(db);
   } finally {
-    try {
-      unlinkSync(path);
-    } catch {}
+    db.$client.close();
   }
 }
 
@@ -40,21 +37,29 @@ test('getAllIntegrations returns integrations sorted by createdAt desc', async (
     const id1 = randomUUID();
     const id2 = randomUUID();
 
-    await upsertIntegration(db, {
-      id: id1,
-      kind: 'sonarr',
-      name: 'First',
-      url: 'http://localhost:8989',
-    });
+    const firstCreatedAt = new Date('2024-01-01T00:00:00.000Z');
+    const secondCreatedAt = new Date('2024-01-02T00:00:00.000Z');
 
-    await new Promise((r) => setTimeout(r, 10));
-
-    await upsertIntegration(db, {
-      id: id2,
-      kind: 'radarr',
-      name: 'Second',
-      url: 'http://localhost:7878',
-    });
+    db.insert(integrationInstances)
+      .values([
+        {
+          id: id1,
+          kind: 'sonarr',
+          name: 'First',
+          url: 'http://localhost:8989',
+          createdAt: firstCreatedAt,
+          updatedAt: firstCreatedAt,
+        },
+        {
+          id: id2,
+          kind: 'radarr',
+          name: 'Second',
+          url: 'http://localhost:7878',
+          createdAt: secondCreatedAt,
+          updatedAt: secondCreatedAt,
+        },
+      ])
+      .run();
 
     const integrations = await getAllIntegrations(db);
     expect(integrations.length).toBe(2);
