@@ -37,3 +37,7 @@ coverage/*.xml
 coverage/*.json
 coverage/*.lcov
 dist/
+
+# sync-bare
+/.unison-paths
+design/
