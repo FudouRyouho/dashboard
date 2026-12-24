@@ -11,6 +11,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the changeset check compares against master
 
       - name: Install pnpm
         uses: pnpm/action-setup@v4
@@ -23,6 +25,10 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Require a changeset for modified packages
+        if: github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release/')
+        run: pnpm changeset:check origin/master
 
       - name: Prepare test data directory
         run: mkdir -p data

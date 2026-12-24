@@ -49,6 +49,7 @@ El proyecto no está pensado como un producto final, sino como una reimplementac
 - Se usa `superjson` en tRPC para transporte de datos
 - Se valida la respuesta de la integración antes de mapearla al contrato de calendario
 - Hay tests con `vitest` en todos los paquetes y apps (ver `docs/TESTING.md`)
+- La política de versiones, releases y milestones está en [`docs/versioning.md`](docs/versioning.md)
 
 ## Estructura
 

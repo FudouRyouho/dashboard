@@ -10,6 +10,7 @@ export default defineConfig({
       'packages/*/src/**/*.test.ts',
       'apps/server/src/**/*.test.ts',
       'apps/clients/react/src/**/*.test.ts',
+      'scripts/**/*.test.mjs',
     ],
     exclude: [
       'apps/server/src/scripts/trpc-error-smoke.test.ts',
