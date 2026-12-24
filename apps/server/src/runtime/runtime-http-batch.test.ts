@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import Fastify from 'fastify';
 import { fastifyTRPCPlugin } from '@trpc/server/adapters/fastify';
 import { afterEach, describe, expect, test, vi } from 'vitest';
@@ -22,10 +23,9 @@ import { createRuntimeManager } from './runtime-manager';
 const integrationId = 'http-batch-docker';
 const initialUrl = 'http://docker.test';
 const updatedUrl = 'http://docker-updated.test';
-const migrationsFolder = new URL(
-  '../../../../packages/db/migrations',
-  import.meta.url,
-).pathname;
+const migrationsFolder = fileURLToPath(
+  new URL('../../../../packages/db/migrations', import.meta.url),
+);
 const router = createTRPCRouter({
   docker: dockerRouter,
   integrations: integrationsRouter,

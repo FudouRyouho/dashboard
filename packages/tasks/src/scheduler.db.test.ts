@@ -1,29 +1,36 @@
+import { fileURLToPath } from 'node:url';
 import { test, expect, afterEach } from 'vitest';
 import { randomUUID } from 'node:crypto';
-import { initializeDatabase } from '@dashboard/db';
+import { rmSync } from 'node:fs';
+import { initializeDatabase, type DB } from '@dashboard/db';
 import { createRunLogDB, createSnapshotStoreDB } from './index';
 import type { RunLog, SnapshotStore } from './index';
 
 const tempPath = `./data/test-${randomUUID()}.sqlite`;
-const migrationsFolder = new URL(
-  '../../../packages/db/migrations',
-  import.meta.url,
-).pathname;
+const migrationsFolder = fileURLToPath(
+  new URL('../../../packages/db/migrations', import.meta.url),
+);
 
-afterEach(async () => {
-  const fs = await import('node:fs');
-  try {
-    fs.unlinkSync(tempPath);
-  } catch {}
+const connections: DB[] = [];
+
+async function openDb(): Promise<DB> {
+  const db = await initializeDatabase({ path: tempPath, migrationsFolder });
+  connections.push(db);
+  return db;
+}
+
+afterEach(() => {
+  for (const db of connections.splice(0)) db.$client.close();
+  rmSync(tempPath, { force: true });
 });
 
 async function makeRunLog(): Promise<RunLog<string>> {
-  const db = await initializeDatabase({ path: tempPath, migrationsFolder });
+  const db = await openDb();
   return createRunLogDB(db as never);
 }
 
 async function makeStore(): Promise<SnapshotStore> {
-  const db = await initializeDatabase({ path: tempPath, migrationsFolder });
+  const db = await openDb();
   return createSnapshotStoreDB(db as never);
 }
 

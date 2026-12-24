@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { test, expect } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { createConnection, runMigrations } from '@dashboard/db';
@@ -9,7 +10,9 @@ import {
 } from './task-policies.js';
 import { upsertIntegration } from './integrations.js';
 
-const migrationsFolder = new URL('../../migrations', import.meta.url).pathname;
+const migrationsFolder = fileURLToPath(
+  new URL('../../migrations', import.meta.url),
+);
 
 async function withTempDb<T>(
   fn: (db: ReturnType<typeof createConnection>) => Promise<T>,

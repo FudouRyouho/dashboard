@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import {
   createConnection,
@@ -40,10 +41,9 @@ const defaultInterval: Record<TaskType, number> = {
   'media-releases': 3_600_000,
   docker: 30_000,
 };
-const migrationsFolder = new URL(
-  '../../../../packages/db/migrations',
-  import.meta.url,
-).pathname;
+const migrationsFolder = fileURLToPath(
+  new URL('../../../../packages/db/migrations', import.meta.url),
+);
 const cleanups: (() => Promise<void>)[] = [];
 
 afterEach(async () => {
