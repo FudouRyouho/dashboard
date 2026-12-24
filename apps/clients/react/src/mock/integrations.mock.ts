@@ -17,8 +17,8 @@ export const integrationsMock: IntegrationOutput[] = [
     url: 'http://192.168.10.197',
     externalUrl: null,
     port: 8989,
-    createdAt: new Date('2026-09-01T10:00:00.000Z'),
-    updatedAt: new Date('2026-10-15T12:00:00.000Z'),
+    createdAt: '2026-09-01T10:00:00.000Z',
+    updatedAt: '2026-10-15T12:00:00.000Z',
   },
   {
     id: 'radarr-main',
@@ -27,8 +27,8 @@ export const integrationsMock: IntegrationOutput[] = [
     url: 'http://192.168.10.197',
     externalUrl: null,
     port: 7878,
-    createdAt: new Date('2026-09-01T10:00:00.000Z'),
-    updatedAt: new Date('2026-10-15T12:00:00.000Z'),
+    createdAt: '2026-09-01T10:00:00.000Z',
+    updatedAt: '2026-10-15T12:00:00.000Z',
   },
   {
     id: 'prowlarr-main',
@@ -37,8 +37,8 @@ export const integrationsMock: IntegrationOutput[] = [
     url: 'http://192.168.10.197',
     externalUrl: null,
     port: 9696,
-    createdAt: new Date('2026-09-05T14:00:00.000Z'),
-    updatedAt: new Date('2026-10-18T23:00:00.000Z'),
+    createdAt: '2026-09-05T14:00:00.000Z',
+    updatedAt: '2026-10-18T23:00:00.000Z',
   },
   {
     id: 'qbittorrent-main',
@@ -47,8 +47,8 @@ export const integrationsMock: IntegrationOutput[] = [
     url: 'http://192.168.10.197',
     externalUrl: null,
     port: 8080,
-    createdAt: new Date('2026-09-01T10:00:00.000Z'),
-    updatedAt: new Date('2026-10-15T12:00:00.000Z'),
+    createdAt: '2026-09-01T10:00:00.000Z',
+    updatedAt: '2026-10-15T12:00:00.000Z',
   },
   {
     id: 'jellyfin-main',
@@ -57,8 +57,8 @@ export const integrationsMock: IntegrationOutput[] = [
     url: 'http://192.168.10.125',
     externalUrl: 'http://192.168.10.125:8096/web/',
     port: 8096,
-    createdAt: new Date('2026-09-02T11:00:00.000Z'),
-    updatedAt: new Date('2026-10-10T09:00:00.000Z'),
+    createdAt: '2026-09-02T11:00:00.000Z',
+    updatedAt: '2026-10-10T09:00:00.000Z',
   },
   {
     id: 'docker-server-197',
@@ -67,8 +67,8 @@ export const integrationsMock: IntegrationOutput[] = [
     url: 'http://192.168.10.197',
     externalUrl: null,
     port: 2375,
-    createdAt: new Date('2026-09-01T10:00:00.000Z'),
-    updatedAt: new Date('2026-10-15T12:00:00.000Z'),
+    createdAt: '2026-09-01T10:00:00.000Z',
+    updatedAt: '2026-10-15T12:00:00.000Z',
   },
   {
     id: 'prometheus-main',
@@ -77,8 +77,8 @@ export const integrationsMock: IntegrationOutput[] = [
     url: 'http://192.168.10.197',
     externalUrl: 'http://192.168.10.197:9090/graph',
     port: 9090,
-    createdAt: new Date('2026-09-01T10:00:00.000Z'),
-    updatedAt: new Date('2026-10-15T12:00:00.000Z'),
+    createdAt: '2026-09-01T10:00:00.000Z',
+    updatedAt: '2026-10-15T12:00:00.000Z',
   },
 ];
 

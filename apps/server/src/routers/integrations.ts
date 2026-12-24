@@ -2,9 +2,11 @@ import { createTRPCRouter, publicProcedure, type TRPCContext } from '../trpc';
 import { TRPCError } from '@trpc/server';
 import { RuntimeManagerStoppingError } from '../runtime/runtime-manager';
 import { z } from 'zod';
+import type { getIntegrationById } from '@dashboard/db';
 import {
   integrationOutputSchema,
   type IntegrationKind,
+  type IntegrationOutput,
   upsertIntegrationInputSchema,
 } from '@dashboard/contracts';
 
@@ -17,6 +19,19 @@ const runtimeStatusOutput = z.object({
     .enum(['load_failed', 'prepare_failed', 'drain_timeout', 'apply_failed'])
     .nullable(),
 });
+
+type IntegrationRow = NonNullable<
+  Awaited<ReturnType<typeof getIntegrationById>>
+>;
+
+function toIntegrationOutput(row: IntegrationRow): IntegrationOutput {
+  return {
+    ...row,
+    kind: row.kind as IntegrationKind,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
 
 function requireRuntimeManager(ctx: TRPCContext) {
   if (!ctx.runtimeManager) {
@@ -67,10 +82,7 @@ export const integrationsRouter = createTRPCRouter({
     .query(async ({ ctx }) => {
       const { getAllIntegrations } = await import('@dashboard/db');
       const integrations = await getAllIntegrations(ctx.db);
-      return integrations.map((i) => ({
-        ...i,
-        kind: i.kind as IntegrationKind,
-      }));
+      return integrations.map(toIntegrationOutput);
     }),
 
   get: publicProcedure
@@ -79,11 +91,7 @@ export const integrationsRouter = createTRPCRouter({
     .query(async ({ ctx, input }) => {
       const { getIntegrationById } = await import('@dashboard/db');
       const result = await getIntegrationById(ctx.db, input.id);
-      if (!result) return null;
-      return {
-        ...result,
-        kind: result.kind as IntegrationKind,
-      };
+      return result ? toIntegrationOutput(result) : null;
     }),
 
   upsert: publicProcedure
@@ -96,10 +104,7 @@ export const integrationsRouter = createTRPCRouter({
         input as import('@dashboard/db').UpsertIntegrationInput,
       );
       await reconcilePersistedMutation(ctx);
-      return {
-        ...result,
-        kind: result.kind as IntegrationKind,
-      };
+      return toIntegrationOutput(result);
     }),
 
   delete: publicProcedure

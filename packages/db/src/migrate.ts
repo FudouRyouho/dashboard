@@ -8,7 +8,7 @@ const __dirname = path.dirname(__filename);
 
 export async function runMigrations(
   db: DB,
-  migrationsFolder: string = path.resolve(__dirname, '../../migrations'),
+  migrationsFolder: string = path.resolve(__dirname, '../migrations'),
 ): Promise<void> {
   await migrate(db, { migrationsFolder });
 }

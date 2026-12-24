@@ -53,6 +53,5 @@ Necesita `apps/server/.env` (copiar de `.env.example`):
       --data-urlencode 'input={"start":"2026-08-01T00:00:00.000Z","end":"2026-08-31T00:00:00.000Z"}' \
       | jq '.result.data'
 
-El input usa `z.coerce.date()` para aceptar strings ISO sin envoltorio
-superjson. Si alguna vez cambia a `z.date()`, habría que enviar fechas
-`Date` reales o el `meta.values` correspondiente.
+El input usa `z.coerce.date()` porque JSON transporta las fechas como texto
+ISO. Con `z.date()`, toda petición HTTP sería rechazada.

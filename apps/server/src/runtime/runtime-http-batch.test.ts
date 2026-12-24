@@ -10,6 +10,7 @@ import {
   runMigrations,
   upsertIntegration,
 } from '@dashboard/db';
+import { integrationOutputSchema } from '@dashboard/contracts';
 import type { Scheduler, TaskDefinition } from '@dashboard/tasks';
 import { createTestTRPCContext } from '@dashboard/testing-utils';
 import type { RegistryEntry } from '../bootstrap/integrations';
@@ -172,6 +173,43 @@ function dockerPolicy() {
     failureCooldownMs: 3_000,
   };
 }
+
+describe('integration output over HTTP', () => {
+  test('list, get and upsert responses satisfy the shared contract', async () => {
+    const { app, db } = await createRuntimeHarness();
+    const getInput = encodeURIComponent(JSON.stringify({ id: integrationId }));
+
+    const list = await app.inject({ url: '/trpc/integrations.list' });
+    const get = await app.inject({
+      url: `/trpc/integrations.get?input=${getInput}`,
+    });
+    const row = await getIntegrationById(db, integrationId);
+    const expected = {
+      id: integrationId,
+      kind: 'docker',
+      name: 'Docker HTTP batch fixture',
+      url: initialUrl,
+      externalUrl: null,
+      port: null,
+      createdAt: row?.createdAt.toISOString(),
+      updatedAt: row?.updatedAt.toISOString(),
+    };
+    expect(list.json().result.data).toEqual([expected]);
+    expect(get.json().result.data).toEqual(expected);
+    expect(integrationOutputSchema.parse(get.json().result.data)).toEqual(
+      expected,
+    );
+
+    const upsert = await app.inject({
+      method: 'POST',
+      url: '/trpc/integrations.upsert',
+      payload: integrationUpdate(updatedUrl),
+    });
+    expect(
+      integrationOutputSchema.parse(upsert.json().result.data),
+    ).toMatchObject({ id: integrationId, url: updatedUrl });
+  });
+});
 
 describe('Fastify tRPC HTTP batch runtime leases', () => {
   test('releases the mutation lease without publishing over a live batch sibling', async () => {

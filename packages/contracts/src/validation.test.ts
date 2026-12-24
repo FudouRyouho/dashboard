@@ -230,8 +230,8 @@ test('validateIntegrationOutput validates output', () => {
     url: 'https://example.com',
     externalUrl: null,
     port: null,
-    createdAt: new Date(),
-    updatedAt: new Date(),
+    createdAt: '2026-01-15T10:00:00.000Z',
+    updatedAt: '2026-01-15T10:00:00.000Z',
   };
   const result = validateIntegrationOutput(output);
   expect(result.id).toBe('int-1');

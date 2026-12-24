@@ -163,7 +163,7 @@ describe('integration runtime hot-apply', () => {
       port: first.port,
       externalUrl: first.externalUrl,
     });
-    expect(repeated.updatedAt).toBeInstanceOf(Date);
+    expect(repeated.updatedAt).toEqual(expect.any(String));
     expect(repeated).not.toHaveProperty('apiKey');
     expect(manager.integrations[0]).toBe(installedIntegration);
     expect(loadConfig).toHaveBeenCalledTimes(1);
@@ -215,8 +215,8 @@ describe('integration runtime hot-apply', () => {
           url: input.url,
           port: 8989,
           externalUrl: null,
-          createdAt: expect.any(Date),
-          updatedAt: expect.any(Date),
+          createdAt: expect.any(String),
+          updatedAt: expect.any(String),
         });
         expect(manager.integrations[0]?.publicIntegration.id).toBe(input.id);
         expect(manager.integrations[0]?.publicIntegration.url).toContain(
