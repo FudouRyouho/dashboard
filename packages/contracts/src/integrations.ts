@@ -86,8 +86,8 @@ export const integrationOutputSchema = z.object({
   url: z.string().url(),
   externalUrl: z.string().url().nullable(),
   port: z.number().int().positive().nullable(),
-  createdAt: z.date(),
-  updatedAt: z.date(),
+  createdAt: z.string().datetime({ offset: true }),
+  updatedAt: z.string().datetime({ offset: true }),
 });
 export type IntegrationOutput = z.infer<typeof integrationOutputSchema>;
 

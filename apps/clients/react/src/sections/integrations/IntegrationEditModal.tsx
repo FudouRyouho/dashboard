@@ -65,7 +65,7 @@ export function IntegrationEditModal({
       externalUrl: result.data.externalUrl ?? null,
       port: result.data.port ?? null,
       createdAt: integration.createdAt,
-      updatedAt: new Date(),
+      updatedAt: new Date().toISOString(),
     });
     onClose();
   };
