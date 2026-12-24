@@ -46,7 +46,7 @@ El proyecto no está pensado como un producto final, sino como una reimplementac
   - el scaffold del dashboard y de las sections
   - mock data para la visualización y validación de la UI y el Schema tipado
   - un piloto desechable que ya consume `/trpc` real y muestra el estado del dato
-- Se usa `superjson` en tRPC para transporte de datos
+- tRPC usa JSON estándar, sin transformador; las fechas viajan como texto ISO (ver [decisión 1](docs/decisions.md#1-trpc-y-transporte-de-datos))
 - Se valida la respuesta de la integración antes de mapearla al contrato de calendario
 - Hay tests con `vitest` en todos los paquetes y apps (ver `docs/TESTING.md`)
 - La política de versiones, releases y milestones está en [`docs/versioning.md`](docs/versioning.md)
