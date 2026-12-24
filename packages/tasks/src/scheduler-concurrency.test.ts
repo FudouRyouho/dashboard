@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { describe, test, expect, vi, afterEach } from 'vitest';
 import { createConnection, runMigrations } from '@dashboard/db';
 import {
@@ -95,10 +96,9 @@ afterEach(async () => {
 });
 
 const deps = async (): Promise<SchedulerDeps> => {
-  const migrationsFolder = new URL(
-    '../../../packages/db/migrations',
-    import.meta.url,
-  ).pathname;
+  const migrationsFolder = fileURLToPath(
+    new URL('../../../packages/db/migrations', import.meta.url),
+  );
   const db = createConnection(':memory:');
   try {
     await runMigrations(db, migrationsFolder);

@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest';
 import {
   createConnection,
@@ -17,10 +18,9 @@ const INTEGRATION_ID = 'prom-audit';
 const INSTANCE_ID = 'node-audit:9100';
 const CPU_QUERY = PROMETHEUS_QUERIES.cpuUsage.promql;
 const QUERY_TIMESTAMP = 1_700_000_000;
-const migrationsFolder = new URL(
-  '../../../../packages/db/migrations',
-  import.meta.url,
-).pathname;
+const migrationsFolder = fileURLToPath(
+  new URL('../../../../packages/db/migrations', import.meta.url),
+);
 
 const queryRequests: string[] = [];
 const server = setupServer(

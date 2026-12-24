@@ -1,6 +1,7 @@
+import { fileURLToPath } from 'node:url';
 import { test, expect } from 'vitest';
 import { randomUUID } from 'node:crypto';
-import { unlinkSync } from 'node:fs';
+import { rmSync } from 'node:fs';
 import { initializeDatabase } from '@dashboard/db';
 import {
   createRunLogDB,
@@ -27,10 +28,9 @@ const assemble = <T>(
 
 const deps = async () => {
   const tempPath = `./data/test-scheduler-${randomUUID()}.sqlite`;
-  const migrationsFolder = new URL(
-    '../../../packages/db/migrations',
-    import.meta.url,
-  ).pathname;
+  const migrationsFolder = fileURLToPath(
+    new URL('../../../packages/db/migrations', import.meta.url),
+  );
   const db = await initializeDatabase({ path: tempPath, migrationsFolder });
   return {
     store: createSnapshotStoreDB(db),
@@ -40,9 +40,8 @@ const deps = async () => {
     concurrency: 4,
     drainMs: 300,
     cleanup: () => {
-      try {
-        unlinkSync(tempPath);
-      } catch {}
+      db.$client.close();
+      rmSync(tempPath, { force: true });
     },
   };
 };

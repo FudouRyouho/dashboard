@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   createConnection,
@@ -87,10 +88,9 @@ function createMockCtx(integrations: any[]) {
   });
 }
 
-const migrationsFolder = new URL(
-  '../../../../packages/db/migrations',
-  import.meta.url,
-).pathname;
+const migrationsFolder = fileURLToPath(
+  new URL('../../../../packages/db/migrations', import.meta.url),
+);
 const cleanups: (() => Promise<void>)[] = [];
 afterEach(async () => {
   for (const cleanup of cleanups.splice(0)) await cleanup();

@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { test, expect, vi } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { rmSync } from 'node:fs';
@@ -80,10 +81,11 @@ const assemble = <T>(
 test('scheduler resumes correctly after clean stop/start', async () => {
   const clock = new FakeClock(0);
   const tempPath = `./data/test-scheduler-resume-${randomUUID()}.sqlite`;
-  const migrationsFolder = new URL(
-    '../../../packages/db/migrations',
-    import.meta.url,
-  ).pathname;
+  const migrationsFolder = fileURLToPath(
+    new URL('../../../packages/db/migrations', import.meta.url),
+  );
+
+  const connections: Awaited<ReturnType<typeof initializeDatabase>>[] = [];
 
   const build = async (db: Awaited<ReturnType<typeof initializeDatabase>>) => {
     const store = createSnapshotStoreDB(db);
@@ -133,6 +135,7 @@ test('scheduler resumes correctly after clean stop/start', async () => {
 
   try {
     const db1 = await initializeDatabase({ path: tempPath, migrationsFolder });
+    connections.push(db1);
     vi.useFakeTimers();
     const first = await build(db1);
     await tick(first.log, 50);
@@ -149,6 +152,7 @@ test('scheduler resumes correctly after clean stop/start', async () => {
     // Simulated downtime, then restart on the same database file.
     clock.advance(10);
     const db2 = await initializeDatabase({ path: tempPath, migrationsFolder });
+    connections.push(db2);
     const second = await build(db2);
     await tick(second.log, 50);
     await tick(second.log, 50);
@@ -178,6 +182,7 @@ test('scheduler resumes correctly after clean stop/start', async () => {
     expect(snapshot2!.data).toBe('310');
   } finally {
     vi.useRealTimers();
+    for (const db of connections) db.$client.close();
     // Only this test's uniquely named SQLite files.
     for (const suffix of ['', '-journal', '-wal', '-shm']) {
       rmSync(`${tempPath}${suffix}`, { force: true });

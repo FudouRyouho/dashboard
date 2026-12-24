@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { expect, test } from 'vitest';
 import {
   createConnection,
@@ -9,10 +10,9 @@ import {
 import type { RegistryEntry } from './integrations';
 import { loadRuntimeConfig } from './runtime-config';
 
-const migrationsFolder = new URL(
-  '../../../../packages/db/migrations',
-  import.meta.url,
-).pathname;
+const migrationsFolder = fileURLToPath(
+  new URL('../../../../packages/db/migrations', import.meta.url),
+);
 
 test('loads and applies calendar, media-release, and Docker policies', async () => {
   const db = createConnection(':memory:');

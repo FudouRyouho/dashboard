@@ -1,6 +1,7 @@
+import { fileURLToPath } from 'node:url';
 import { test, expect } from 'vitest';
 import { randomUUID } from 'node:crypto';
-import { unlinkSync } from 'node:fs';
+import { rmSync } from 'node:fs';
 import { initializeDatabase } from '@dashboard/db';
 import {
   purgeTaskRunsOlderThan,
@@ -10,10 +11,9 @@ import {
 import { createRunLogDB, createPurgeTask } from '.';
 
 const tempPath = () => `./data/test-purge-${randomUUID()}.sqlite`;
-const migrationsFolder = new URL(
-  '../../../packages/db/migrations',
-  import.meta.url,
-).pathname;
+const migrationsFolder = fileURLToPath(
+  new URL('../../../packages/db/migrations', import.meta.url),
+);
 
 async function withTempDb<T>(
   fn: (db: Awaited<ReturnType<typeof initializeDatabase>>) => Promise<T>,
@@ -23,9 +23,8 @@ async function withTempDb<T>(
   try {
     return await fn(db);
   } finally {
-    try {
-      unlinkSync(path);
-    } catch {}
+    db.$client.close();
+    rmSync(path, { force: true });
   }
 }
 

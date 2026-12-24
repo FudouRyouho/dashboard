@@ -1,24 +1,36 @@
+import { fileURLToPath } from 'node:url';
 import { describe, test, expect, afterEach } from 'vitest';
 import { randomUUID } from 'node:crypto';
-import { unlinkSync } from 'node:fs';
-import { initializeDatabase, insertTaskRun, listTaskRuns } from '@dashboard/db';
+import { rmSync } from 'node:fs';
+import {
+  initializeDatabase,
+  insertTaskRun,
+  listTaskRuns,
+  type DB,
+} from '@dashboard/db';
 
 describe('Database Persistence E2E', () => {
   const tempPath = `./data/test-persistence-${randomUUID()}.sqlite`;
-  const migrationsFolder = new URL(
-    '../../../../packages/db/migrations',
-    import.meta.url,
-  ).pathname;
+  const migrationsFolder = fileURLToPath(
+    new URL('../../../../packages/db/migrations', import.meta.url),
+  );
+
+  const connections: DB[] = [];
+
+  async function openDb(): Promise<DB> {
+    const db = await initializeDatabase({ path: tempPath, migrationsFolder });
+    connections.push(db);
+    return db;
+  }
 
   afterEach(() => {
-    try {
-      unlinkSync(tempPath);
-    } catch {}
+    for (const db of connections.splice(0)) db.$client.close();
+    rmSync(tempPath, { force: true });
   });
 
   test('data persists across database instances', async () => {
     // First instance
-    const db1 = await initializeDatabase({ path: tempPath, migrationsFolder });
+    const db1 = await openDb();
 
     insertTaskRun(db1, {
       taskId: 'persist-test',
@@ -32,7 +44,7 @@ describe('Database Persistence E2E', () => {
     const runs1 = listTaskRuns(db1, 'persist-test');
     expect(runs1.length).toBe(1);
 
-    const db2 = await initializeDatabase({ path: tempPath, migrationsFolder });
+    const db2 = await openDb();
 
     const runs2 = listTaskRuns(db2, 'persist-test');
     expect(runs2.length).toBe(1);
@@ -41,7 +53,7 @@ describe('Database Persistence E2E', () => {
   });
 
   test('multiple runs persist correctly', async () => {
-    const db = await initializeDatabase({ path: tempPath, migrationsFolder });
+    const db = await openDb();
 
     for (let i = 0; i < 5; i++) {
       insertTaskRun(db, {

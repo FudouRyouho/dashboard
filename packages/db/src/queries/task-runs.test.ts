@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { test, expect } from 'vitest';
 import { createConnection, runMigrations } from '@dashboard/db';
 import {
@@ -7,7 +8,9 @@ import {
   purgeTaskRunsOlderThan,
 } from './task-runs.js';
 
-const migrationsFolder = new URL('../../migrations', import.meta.url).pathname;
+const migrationsFolder = fileURLToPath(
+  new URL('../../migrations', import.meta.url),
+);
 
 async function withTempDb<T>(
   fn: (db: ReturnType<typeof createConnection>) => Promise<T>,

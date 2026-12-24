@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { test, expect } from 'vitest';
 import {
   createConnection,
@@ -7,10 +8,9 @@ import {
 } from '@dashboard/db';
 import { createRunLogDB } from '.';
 
-const migrationsFolder = new URL(
-  '../../../packages/db/migrations',
-  import.meta.url,
-).pathname;
+const migrationsFolder = fileURLToPath(
+  new URL('../../../packages/db/migrations', import.meta.url),
+);
 
 async function withTempDb<T>(
   fn: (db: ReturnType<typeof createConnection>) => Promise<T>,
