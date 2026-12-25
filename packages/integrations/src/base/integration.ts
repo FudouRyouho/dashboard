@@ -33,7 +33,10 @@ export abstract class Integration {
   protected readonly baseUrl: string;
   protected readonly externalBaseUrl: string;
   protected readonly timeoutMs: number;
-  private readonly _logger?: (msg: string, meta?: Record<string, unknown>) => void;
+  private readonly _logger?: (
+    msg: string,
+    meta?: Record<string, unknown>,
+  ) => void;
 
   constructor(protected integration: IntegrationInput) {
     const urlObj = new URL(integration.url);
@@ -111,7 +114,10 @@ export abstract class Integration {
       } catch {
         // Ignore if body is not JSON
       }
-      const error = IntegrationError.fromHttpResponse(res.status, res.statusText);
+      const error = IntegrationError.fromHttpResponse(
+        res.status,
+        res.statusText,
+      );
       if (errorBody) {
         // Attach error body as cause for downstream logging
         throw new IntegrationError(
@@ -158,7 +164,10 @@ export abstract class Integration {
       } catch {
         // Ignore
       }
-      const error = IntegrationError.fromHttpResponse(res.status, res.statusText);
+      const error = IntegrationError.fromHttpResponse(
+        res.status,
+        res.statusText,
+      );
       if (errorBody) {
         throw new IntegrationError(
           error.reason,

@@ -123,23 +123,27 @@ export class QbittorrentIntegration
       params.category = input.category;
     }
 
-    const torrents = await this.qbRequest(
-      '/api/v2/torrents/info',
-      params,
-      { signal: options?.signal },
-    ).catch((error) => {
+    const torrents = (await this.qbRequest('/api/v2/torrents/info', params, {
+      signal: options?.signal,
+    }).catch((error) => {
       // If auth failed during request, clear cookie and retry once
-      if (error instanceof IntegrationError && error.reason === 'unauthorized') {
+      if (
+        error instanceof IntegrationError &&
+        error.reason === 'unauthorized'
+      ) {
         this.authCookie = null;
         return this.qbRequest('/api/v2/torrents/info', params, {
           signal: options?.signal,
         });
       }
       throw error;
-    }) as Awaited<ReturnType<typeof this.qbRequest<any>>>;
+    })) as Awaited<ReturnType<typeof this.qbRequest<any>>>;
 
     const rates = torrents.reduce(
-      (acc: { down: number; up: number }, { dlspeed, upspeed }: QBittorrentTorrent) => ({
+      (
+        acc: { down: number; up: number },
+        { dlspeed, upspeed }: QBittorrentTorrent,
+      ) => ({
         down: acc.down + (dlspeed ?? 0),
         up: acc.up + (upspeed ?? 0),
       }),
@@ -147,7 +151,8 @@ export class QbittorrentIntegration
     );
 
     const paused = torrents.every(
-      ({ state }: { state: string }) => this.mapTorrentState(state) === 'paused',
+      ({ state }: { state: string }) =>
+        this.mapTorrentState(state) === 'paused',
     );
 
     const status: DownloadClientStatus = {

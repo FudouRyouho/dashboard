@@ -28,9 +28,7 @@ export interface MockRunLog {
     cause?: string;
     detail?: unknown;
   }) => void;
-  last: (
-    taskId: string,
-  ) =>
+  last: (taskId: string) =>
     | {
         taskId: string;
         startedAt: Date;
@@ -40,9 +38,7 @@ export interface MockRunLog {
         detail?: unknown;
       }
     | undefined;
-  forTask: (
-    taskId: string,
-  ) => Array<{
+  forTask: (taskId: string) => Array<{
     taskId: string;
     startedAt: Date;
     durationMs: number;

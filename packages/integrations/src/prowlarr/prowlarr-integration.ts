@@ -1,6 +1,9 @@
 import { Integration } from '../base/integration';
 import { IntegrationError } from '../base/integration-error';
-import { IIndexerManagerIntegration, type Indexer } from '../base/indexer-manager';
+import {
+  IIndexerManagerIntegration,
+  type Indexer,
+} from '../base/indexer-manager';
 import {
   indexerResponseSchema,
   indexerStatusResponseSchema,
@@ -26,8 +29,12 @@ export class ProwlarrIntegration
   async getIndexersAsync(): Promise<Indexer[]> {
     // Fetch indexers config and status in parallel
     const [indexersResult, statusResult] = await Promise.allSettled([
-      this.fetchJson(this.url('/api/v1/indexer'), { headers: this.getHeaders() }),
-      this.fetchJson(this.url('/api/v1/indexerstatus'), { headers: this.getHeaders() }),
+      this.fetchJson(this.url('/api/v1/indexer'), {
+        headers: this.getHeaders(),
+      }),
+      this.fetchJson(this.url('/api/v1/indexerstatus'), {
+        headers: this.getHeaders(),
+      }),
     ]);
 
     if (indexersResult.status === 'rejected') {
@@ -43,8 +50,9 @@ export class ProwlarrIntegration
     }
 
     const indexersData = indexerResponseSchema.safeParse(indexersResult.value);
-    const statusData =
-      indexerStatusResponseSchema.safeParse(statusResult.value);
+    const statusData = indexerStatusResponseSchema.safeParse(
+      statusResult.value,
+    );
 
     if (!indexersData.success) {
       throw new IntegrationError(
@@ -58,7 +66,9 @@ export class ProwlarrIntegration
       statusData.success && statusData.data
         ? new Set(
             statusData.data
-              .filter((s) => s.disabledTill && new Date(s.disabledTill) > new Date())
+              .filter(
+                (s) => s.disabledTill && new Date(s.disabledTill) > new Date(),
+              )
               .map((s) => s.indexerId),
           )
         : new Set();

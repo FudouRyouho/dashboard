@@ -20,7 +20,10 @@ export interface IDockerIntegration {
     signal?: AbortSignal;
   }): Promise<DockerDashboardStats>;
   getContainersAsync(): Promise<DockerContainer[]>;
-  getContainerLogsAsync(id: string, options?: DockerContainerLogOptions): Promise<string[]>;
+  getContainerLogsAsync(
+    id: string,
+    options?: DockerContainerLogOptions,
+  ): Promise<string[]>;
   getContainerStatsAsync(id: string): Promise<DockerContainerStats>;
   getSystemStatsAsync(): Promise<DockerSystemStats>;
   startContainerAsync(id: string): Promise<void>;

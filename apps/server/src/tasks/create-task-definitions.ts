@@ -14,7 +14,11 @@ export function createTaskDefinitions(
   entries: RegistryEntry[],
   policies: Map<
     string,
-    { calendar?: TaskPolicy; 'media-releases'?: TaskPolicy; docker?: TaskPolicy }
+    {
+      calendar?: TaskPolicy;
+      'media-releases'?: TaskPolicy;
+      docker?: TaskPolicy;
+    }
   >,
 ): TaskDefinition[] {
   const definitions: TaskDefinition[] = [];

@@ -12,7 +12,12 @@ export interface IntegrationMetadata {
 }
 
 export type IntegrationCapability =
-  'calendar' | 'mediaReleases' | 'docker' | 'systemHealth' | 'downloadClient' | 'indexerManager';
+  | 'calendar'
+  | 'mediaReleases'
+  | 'docker'
+  | 'systemHealth'
+  | 'downloadClient'
+  | 'indexerManager';
 
 export interface IntegrationFactory {
   create(input: IntegrationInput): Integration;

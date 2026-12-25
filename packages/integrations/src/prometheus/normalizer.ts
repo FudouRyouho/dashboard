@@ -100,7 +100,7 @@ export class PrometheusNormalizer {
       metrics.push({
         name: 'network',
         labels: {
-          ...netRx?.labels ?? netTx?.labels ?? { instance },
+          ...(netRx?.labels ?? netTx?.labels ?? { instance }),
           instance,
         },
         values: [netRx?.values[0] ?? null, netTx?.values[0] ?? null],

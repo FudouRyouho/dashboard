@@ -1,5 +1,12 @@
 import { Integration } from '../base/integration';
-import { IDockerIntegration, DockerDashboardStats, DockerContainer, DockerSystemStats, DockerContainerStats, DockerContainerLogOptions } from '../base/docker';
+import {
+  IDockerIntegration,
+  DockerDashboardStats,
+  DockerContainer,
+  DockerSystemStats,
+  DockerContainerStats,
+  DockerContainerLogOptions,
+} from '../base/docker';
 import { z } from 'zod';
 import {
   dockerContainerSchema,
@@ -22,19 +29,25 @@ export class DockerIntegration
   async getDashboardStatsAsync(options?: {
     signal?: AbortSignal;
   }): Promise<DockerDashboardStats> {
-    const [containersResult, imagesResult, networksResult, volumesResult] = await Promise.allSettled([
-      this.fetchDocker<z.infer<typeof dockerContainerSchema>[]>(
-        '/containers/json?all=true',
-        { signal: options?.signal },
-      ),
-      this.fetchDocker<unknown[]>('/images/json', { signal: options?.signal }),
-      this.fetchDocker<z.infer<typeof dockerNetworkSchema>[]>('/networks', {
-        signal: options?.signal,
-      }),
-      this.fetchDocker<z.infer<typeof dockerVolumesResponseSchema>>('/volumes', {
-        signal: options?.signal,
-      }),
-    ]);
+    const [containersResult, imagesResult, networksResult, volumesResult] =
+      await Promise.allSettled([
+        this.fetchDocker<z.infer<typeof dockerContainerSchema>[]>(
+          '/containers/json?all=true',
+          { signal: options?.signal },
+        ),
+        this.fetchDocker<unknown[]>('/images/json', {
+          signal: options?.signal,
+        }),
+        this.fetchDocker<z.infer<typeof dockerNetworkSchema>[]>('/networks', {
+          signal: options?.signal,
+        }),
+        this.fetchDocker<z.infer<typeof dockerVolumesResponseSchema>>(
+          '/volumes',
+          {
+            signal: options?.signal,
+          },
+        ),
+      ]);
 
     // Collect all rejection reasons for the caller to classify
     const rejections = [
@@ -53,10 +66,14 @@ export class DockerIntegration
     }
 
     // All fulfilled - safe to access .value
-    const containers = containersResult.status === 'fulfilled' ? containersResult.value : [];
-    const images = imagesResult.status === 'fulfilled' ? imagesResult.value : [];
-    const networks = networksResult.status === 'fulfilled' ? networksResult.value : [];
-    const volumes = volumesResult.status === 'fulfilled' ? volumesResult.value.Volumes : [];
+    const containers =
+      containersResult.status === 'fulfilled' ? containersResult.value : [];
+    const images =
+      imagesResult.status === 'fulfilled' ? imagesResult.value : [];
+    const networks =
+      networksResult.status === 'fulfilled' ? networksResult.value : [];
+    const volumes =
+      volumesResult.status === 'fulfilled' ? volumesResult.value.Volumes : [];
 
     let running = 0;
     let stopped = 0;
@@ -64,8 +81,7 @@ export class DockerIntegration
     let unhealthy = 0;
     for (const c of containers) {
       const state = (c as any).State as
-        | { Status?: string; Running?: boolean }
-        | undefined;
+        { Status?: string; Running?: boolean } | undefined;
       const status = state?.Status ?? c.State;
       const isRunning =
         status === 'running' ||
@@ -143,7 +159,6 @@ export class DockerIntegration
     await this.fetchDocker(`/containers/${id}`, { method: 'DELETE' });
   }
 
-
   async getContainersAsync(): Promise<DockerContainer[]> {
     return this.fetchDocker<DockerContainer[]>('/containers/json?all=true');
   }
@@ -155,7 +170,10 @@ export class DockerIntegration
     const params = new URLSearchParams();
     params.set('stdout', String(options?.stdout ?? true));
     params.set('stderr', String(options?.stderr ?? true));
-    params.set('tail', options?.tail === 'all' ? 'all' : String(options?.tail ?? 100));
+    params.set(
+      'tail',
+      options?.tail === 'all' ? 'all' : String(options?.tail ?? 100),
+    );
     if (options?.since) params.set('since', String(options.since));
     if (options?.until) params.set('until', String(options.until));
     params.set('timestamps', String(options?.timestamps ?? false));
@@ -184,9 +202,7 @@ export class DockerIntegration
       ).getUint32(0, false);
       offset += 8;
       if (offset + size > buffer.length) break;
-      const payload = decoder.decode(
-        buffer.subarray(offset, offset + size),
-      );
+      const payload = decoder.decode(buffer.subarray(offset, offset + size));
       if (payload.trim()) lines.push(payload.trim());
       offset += size;
     }

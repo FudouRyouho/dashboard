@@ -20,7 +20,9 @@ export type CalendarSnapshotData = {
 
 export const calendarSnapshot = (
   integrationId: string,
-): SnapshotKey<CalendarSnapshotData> => ({ taskId: `${integrationId}:${TASK_ID_SUFFIX.calendar}` });
+): SnapshotKey<CalendarSnapshotData> => ({
+  taskId: `${integrationId}:${TASK_ID_SUFFIX.calendar}`,
+});
 
 export const mediaReleasesSnapshot = (
   integrationId: string,
@@ -30,7 +32,9 @@ export const mediaReleasesSnapshot = (
 
 export const dockerSnapshot = (
   integrationId: string,
-): SnapshotKey<DockerDashboardStats> => ({ taskId: `${integrationId}:${TASK_ID_SUFFIX.docker}` });
+): SnapshotKey<DockerDashboardStats> => ({
+  taskId: `${integrationId}:${TASK_ID_SUFFIX.docker}`,
+});
 
 /**
  * Returns all valid task ID suffixes.
