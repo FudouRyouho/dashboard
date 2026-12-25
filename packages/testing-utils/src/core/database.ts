@@ -3,12 +3,12 @@
  * TestDb mirrors the Drizzle-like query builder surface used in tests.
  */
 export interface TestDb {
-  select: (...args: any[]) => any;
-  insert: (...args: any[]) => any;
-  update: (...args: any[]) => any;
-  delete: (...args: any[]) => any;
-  query: (...args: any[]) => any;
-  execute: (...args: any[]) => any;
+  select: (...args: unknown[]) => unknown;
+  insert: (...args: unknown[]) => unknown;
+  update: (...args: unknown[]) => unknown;
+  delete: (...args: unknown[]) => unknown;
+  query: (...args: unknown[]) => unknown;
+  execute: (...args: unknown[]) => unknown;
 }
 
 /*

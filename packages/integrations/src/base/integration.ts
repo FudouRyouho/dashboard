@@ -1,5 +1,6 @@
 import { removeTrailingSlash } from '@dashboard/common';
-import { IntegrationKind, secretRequirements } from '@dashboard/contracts';
+import type { IntegrationKind } from '@dashboard/contracts';
+import { secretRequirements } from '@dashboard/contracts';
 import { IntegrationError } from './integration-error';
 
 export interface IntegrationInput {
@@ -31,9 +32,15 @@ export function hasRequiredSecrets(input: IntegrationInput): boolean {
 
 export abstract class Integration {
   protected readonly baseUrl: string;
+
   protected readonly externalBaseUrl: string;
+
   protected readonly timeoutMs: number;
-  private readonly _logger?: (msg: string, meta?: Record<string, unknown>) => void;
+
+  private readonly _logger?: (
+    msg: string,
+    meta?: Record<string, unknown>,
+  ) => void;
 
   constructor(protected integration: IntegrationInput) {
     const urlObj = new URL(integration.url);
@@ -49,12 +56,6 @@ export abstract class Integration {
     this._logger = integration.logger;
   }
 
-  protected log(msg: string, meta?: Record<string, unknown>): void {
-    if (this._logger) {
-      this._logger(msg, meta);
-    }
-  }
-
   public get publicIntegration() {
     return {
       kind: this.integration.kind,
@@ -62,6 +63,12 @@ export abstract class Integration {
       name: this.integration.name,
       url: this.externalBaseUrl,
     };
+  }
+
+  protected log(msg: string, meta?: Record<string, unknown>): void {
+    if (this._logger) {
+      this._logger(msg, meta);
+    }
   }
 
   protected getSecretValue(kind: string) {
@@ -111,7 +118,10 @@ export abstract class Integration {
       } catch {
         // Ignore if body is not JSON
       }
-      const error = IntegrationError.fromHttpResponse(res.status, res.statusText);
+      const error = IntegrationError.fromHttpResponse(
+        res.status,
+        res.statusText,
+      );
       if (errorBody) {
         // Attach error body as cause for downstream logging
         throw new IntegrationError(
@@ -158,7 +168,10 @@ export abstract class Integration {
       } catch {
         // Ignore
       }
-      const error = IntegrationError.fromHttpResponse(res.status, res.statusText);
+      const error = IntegrationError.fromHttpResponse(
+        res.status,
+        res.statusText,
+      );
       if (errorBody) {
         throw new IntegrationError(
           error.reason,

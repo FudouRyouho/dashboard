@@ -4,7 +4,7 @@ import { taskPolicies } from '../schemas/tasks';
 import { toIntegrationRow, type IntegrationInstanceRow } from './integrations';
 import { eq, and } from 'drizzle-orm';
 
-export type TaskType = 'calendar' | 'media-releases' | 'docker';
+export type TaskType = 'calendar' | 'docker' | 'media-releases';
 
 export interface TaskPolicyRow {
   id: string;
@@ -28,7 +28,7 @@ export interface UpsertTaskPolicyInput {
   failureCooldownMs: number;
 }
 
-function parseRunOnStart(value: number | boolean): boolean {
+function parseRunOnStart(value: boolean | number): boolean {
   return value === 1 || value === true;
 }
 
@@ -91,6 +91,7 @@ export async function getPolicyByIntegrationAndType(
  * @param assertIntegration Runs before the write with the stored integration,
  * or null when it does not exist; throwing leaves the database untouched.
  */
+// eslint-disable-next-line @typescript-eslint/require-await -- async turns a throw into a rejection
 export async function upsertTaskPolicy(
   db: DB,
   input: UpsertTaskPolicyInput,

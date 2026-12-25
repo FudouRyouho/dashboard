@@ -146,7 +146,7 @@ pnpm format:check
 ```
 
 > [!WARNING]
-> `pnpm lint` y `pnpm format:check` todavía fallan sobre el repositorio completo. La CI solo exige lint en `packages/contracts/src` y `apps/clients/react/src`.
+> `pnpm format:check` todavía falla sobre el repositorio completo. La CI exige `pnpm lint`, que no revisa los archivos `*.test.*`.
 
 > [!NOTE]
 > `pnpm test` excluye los tests que necesitan un servicio levantado, como `apps/server/src/trpc-client.test.ts` y `apps/server/src/scripts/trpc-error-smoke.test.ts`. La lista está en `vitest.config.ts`.

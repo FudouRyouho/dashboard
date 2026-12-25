@@ -23,6 +23,7 @@ export interface RuntimeConfig {
  * Integrations and policies come from the same database snapshot, whose
  * transaction is already closed when `buildRegistry` runs.
  */
+// eslint-disable-next-line @typescript-eslint/require-await -- async turns a throw into a rejection
 export async function loadRuntimeConfig(
   db: DB,
   buildRegistry: (rows: IntegrationInstanceRow[]) => RegistryEntry[],

@@ -8,7 +8,7 @@ interface JellyfinHandlerConfig {
   port: number;
   apiKey?: string;
   responses?: {
-    items?: 'success' | 'error_401' | 'error_500' | 'malformed' | 'empty';
+    items?: 'empty' | 'error_401' | 'error_500' | 'malformed' | 'success';
   };
 }
 

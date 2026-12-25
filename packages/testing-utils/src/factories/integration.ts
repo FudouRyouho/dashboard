@@ -1,6 +1,10 @@
 import { vi } from 'vitest';
 import type { IntegrationKind } from '@dashboard/contracts';
-import type { DockerDashboardStats } from '@dashboard/contracts';
+import type {
+  DockerContainerLogOptions,
+  DockerDashboardStats,
+  DownloadClientItem,
+} from '@dashboard/contracts';
 import type { CalendarEvent } from '@dashboard/contracts';
 import type {
   TestIntegration,
@@ -63,15 +67,21 @@ export interface IntegrationFactoryOverrides extends IntegrationOverrides {
   restartContainerAsync?: (id: string) => Promise<void>;
   removeContainerAsync?: (id: string) => Promise<void>;
   getContainersAsync?: () => Promise<unknown[]>;
-  getContainerLogsAsync?: (id: string, options?: any) => Promise<string[]>;
+  getContainerLogsAsync?: (
+    id: string,
+    options?: DockerContainerLogOptions,
+  ) => Promise<string[]>;
   getContainerStatsAsync?: (id: string) => Promise<unknown>;
   getSystemStatsAsync?: () => Promise<unknown>;
-  getClientJobsAndStatusAsync?: () => Promise<any>;
+  getClientJobsAndStatusAsync?: () => Promise<unknown>;
   pauseQueueAsync?: () => Promise<void>;
-  pauseItemAsync?: (item: any) => Promise<void>;
+  pauseItemAsync?: (item: DownloadClientItem) => Promise<void>;
   resumeQueueAsync?: () => Promise<void>;
-  resumeItemAsync?: (item: any) => Promise<void>;
-  deleteItemAsync?: (item: any, fromDisk: boolean) => Promise<void>;
+  resumeItemAsync?: (item: DownloadClientItem) => Promise<void>;
+  deleteItemAsync?: (
+    item: DownloadClientItem,
+    fromDisk: boolean,
+  ) => Promise<void>;
   getCalendarEventsAsync?: (
     start: Date,
     end: Date,
@@ -81,8 +91,12 @@ export interface IntegrationFactoryOverrides extends IntegrationOverrides {
   getSystemMetricsAsync?: () => Promise<unknown[]>;
   getServerMetricsAsync?: (
     server: string,
-    options?: any,
-  ) => Promise<unknown | null>;
+    options?: {
+      signal?: AbortSignal;
+      instances?: string[];
+      queryResults?: Map<string, unknown>;
+    },
+  ) => Promise<unknown>;
   getDiscoveredDataAsync?: (options?: {
     signal?: AbortSignal;
   }) => Promise<{ instances: string[]; queryResults: Map<string, unknown> }>;
@@ -144,7 +158,7 @@ export function createTestIntegration<K extends IntegrationKind>(
     if (['id', 'name', 'url', 'port'].includes(key) || value === undefined)
       continue;
     if (value instanceof Error) throw value;
-    (result as any)[key] = typeof value === 'function' ? value : value;
+    Object.assign(result, { [key]: value });
   }
 
   return result;

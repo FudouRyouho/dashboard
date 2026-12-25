@@ -27,10 +27,10 @@ export function createMockRunLog() {
 
 export interface TestTRPCContextOverrides {
   integrations?: TestIntegration<IntegrationKind>[];
-  logger?: Record<string, any>;
-  store?: Record<string, any>;
-  runLog?: Record<string, any>;
-  db?: Record<string, any>;
+  logger?: object;
+  store?: object;
+  runLog?: object;
+  db?: object;
 }
 
 /**
@@ -39,6 +39,7 @@ export interface TestTRPCContextOverrides {
  */
 export function createTestTRPCContext(
   overrides: TestTRPCContextOverrides = {},
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- see the function comment
 ): any {
   return {
     integrations: overrides.integrations ?? [],
@@ -49,9 +50,9 @@ export function createTestTRPCContext(
   };
 }
 
-export function createCallerFor<T extends Record<string, any>>(
-  router: { createCaller: (ctx: any) => T },
+export function createCallerFor<C, T extends object>(
+  router: { createCaller: (ctx: C) => T },
   ctxOverrides?: TestTRPCContextOverrides,
 ): T {
-  return router.createCaller(createTestTRPCContext(ctxOverrides));
+  return router.createCaller(createTestTRPCContext(ctxOverrides) as C);
 }

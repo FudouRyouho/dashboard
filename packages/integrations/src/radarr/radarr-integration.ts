@@ -5,7 +5,7 @@ import {
   radarrCalendarResponseSchema,
   radarrReleaseTypes,
 } from './schemas/radarr-calendar';
-import { ICalendarIntegration } from '../base/calendar';
+import type { ICalendarIntegration } from '../base/calendar';
 
 export class RadarrIntegration
   extends Integration

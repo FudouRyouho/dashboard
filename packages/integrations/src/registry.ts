@@ -1,6 +1,6 @@
 import type { IntegrationInput } from './base/integration';
-import { Integration } from './base/integration';
-import { IntegrationKind } from '@dashboard/contracts';
+import type { Integration } from './base/integration';
+import type { IntegrationKind } from '@dashboard/contracts';
 
 export type { IntegrationInput };
 export interface IntegrationMetadata {
@@ -12,11 +12,16 @@ export interface IntegrationMetadata {
 }
 
 export type IntegrationCapability =
-  'calendar' | 'mediaReleases' | 'docker' | 'systemHealth' | 'downloadClient' | 'indexerManager';
+  | 'calendar'
+  | 'docker'
+  | 'downloadClient'
+  | 'indexerManager'
+  | 'mediaReleases'
+  | 'systemHealth';
 
 export interface IntegrationFactory {
-  create(input: IntegrationInput): Integration;
   metadata: IntegrationMetadata;
+  create(input: IntegrationInput): Integration;
 }
 
 const registry = new Map<IntegrationKind, IntegrationFactory>();

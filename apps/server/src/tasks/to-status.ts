@@ -1,17 +1,23 @@
-import { IntegrationErrorReason, ResultStatus } from '@dashboard/contracts';
-import { Snapshot, TaskRun } from '@dashboard/tasks';
+import type {
+  IntegrationErrorReason,
+  ResultStatus,
+} from '@dashboard/contracts';
+import type { Snapshot, TaskRun } from '@dashboard/tasks';
 
 interface SnapshotWithTaskId extends Snapshot<unknown> {
   taskId?: string;
+  from?: string | null;
+  to?: string | null;
 }
 
 export function toStatus(
   snapshot: Snapshot<unknown> | undefined,
   lastRun: TaskRun<IntegrationErrorReason> | undefined,
 ): ResultStatus {
+  const snapshotWithTaskId: SnapshotWithTaskId | undefined = snapshot;
+
   // Validate that snapshot and lastRun belong to the same task
-  if (snapshot && lastRun) {
-    const snapshotWithTaskId = snapshot as SnapshotWithTaskId;
+  if (snapshotWithTaskId && lastRun) {
     if (
       snapshotWithTaskId.taskId &&
       snapshotWithTaskId.taskId !== lastRun.taskId
@@ -31,11 +37,13 @@ export function toStatus(
   }
 
   return {
-    data: snapshot ? {
-      obtainedAt: snapshot.obtainedAt.toISOString(),
-      from: (snapshot as any).from ?? null,
-      to: (snapshot as any).to ?? null,
-    } : null,
+    data: snapshotWithTaskId
+      ? {
+          obtainedAt: snapshotWithTaskId.obtainedAt.toISOString(),
+          from: snapshotWithTaskId.from ?? null,
+          to: snapshotWithTaskId.to ?? null,
+        }
+      : null,
     attempt: !lastRun
       ? null
       : lastRun.outcome === 'success'

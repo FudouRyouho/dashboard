@@ -57,8 +57,6 @@ export function createScheduler<Cause extends string>(
 
   function createHandle(definition: TaskDefinition): TaskHandle {
     const taskId = definition.key.taskId;
-    let handle!: TaskHandle;
-
     const task = new AsyncTask(taskId, async () => {
       if (stopping || handle.retired) return;
       if (deps.now().getTime() < handle.waitingUntil) return;
@@ -161,7 +159,7 @@ export function createScheduler<Cause extends string>(
       await invocation.completion;
     });
 
-    handle = {
+    const handle: TaskHandle = {
       definition,
       job: new SimpleIntervalJob(
         {

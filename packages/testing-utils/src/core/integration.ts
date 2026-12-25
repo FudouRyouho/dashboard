@@ -4,7 +4,10 @@ import type {
   DownloadClientJobsAndStatus,
   GetClientJobsAndStatusInput,
 } from '@dashboard/contracts';
-import type { DockerDashboardStats } from '@dashboard/contracts';
+import type {
+  DockerContainerLogOptions,
+  DockerDashboardStats,
+} from '@dashboard/contracts';
 import type { CalendarEvent } from '@dashboard/contracts';
 import type {
   PrometheusNormalized,
@@ -35,7 +38,10 @@ export interface TestIntegration<K extends IntegrationKind> {
   restartContainerAsync?: (id: string) => Promise<void>;
   removeContainerAsync?: (id: string) => Promise<void>;
   getContainersAsync?: () => Promise<unknown[]>;
-  getContainerLogsAsync?: (id: string, options?: any) => Promise<string[]>;
+  getContainerLogsAsync?: (
+    id: string,
+    options?: DockerContainerLogOptions,
+  ) => Promise<string[]>;
   getContainerStatsAsync?: (id: string) => Promise<unknown>;
   getSystemStatsAsync?: () => Promise<unknown>;
 
@@ -81,8 +87,8 @@ export interface TestIntegration<K extends IntegrationKind> {
 
 /**
  * Override map for factory: each key is a method name, value is either
- * an Error, an unknown value, or a function returning unknown.
+ * an Error (thrown by the factory), a function, or any other value.
  */
 export interface IntegrationOverrides {
-  [methodName: string]: Error | unknown | ((...args: any[]) => unknown);
+  [methodName: string]: unknown;
 }

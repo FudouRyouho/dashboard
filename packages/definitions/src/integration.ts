@@ -1,4 +1,4 @@
-import { IntegrationKind } from '@dashboard/contracts';
+import type { IntegrationKind } from '@dashboard/contracts';
 
 export interface IntegrationDef {
   name: string;

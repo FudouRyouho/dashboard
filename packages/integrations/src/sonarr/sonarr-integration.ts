@@ -2,7 +2,7 @@ import { type CalendarEvent } from '@dashboard/contracts';
 import { Integration } from '../base/integration';
 import { aspectRatioByCoverType, chooseBestImage } from '../image';
 import { sonarrCalendarResponseSchema } from './schemas/sonarr-calendar';
-import { ICalendarIntegration } from '../base/calendar';
+import type { ICalendarIntegration } from '../base/calendar';
 
 export class SonarrIntegration
   extends Integration

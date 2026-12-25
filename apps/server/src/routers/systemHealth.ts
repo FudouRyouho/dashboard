@@ -25,18 +25,9 @@ export const systemHealthRouter = createTRPCRouter({
 
       const results = await Promise.allSettled(
         systemHealthIntegrations.map(async (integration) => {
-          const typedIntegration = integration as typeof integration & {
-            getDiscoveredDataAsync: (options?: {
-              signal?: AbortSignal;
-            }) => Promise<{
-              instances: string[];
-              queryResults: Map<string, unknown>;
-            }>;
-          };
-
           try {
             const { instances, queryResults } =
-              await typedIntegration.getDiscoveredDataAsync();
+              await integration.getDiscoveredDataAsync();
             const normalized = PrometheusNormalizer.normalize(
               queryResults,
               instances,
@@ -88,29 +79,12 @@ export const systemHealthRouter = createTRPCRouter({
         ctx.integrations.filter(supportsSystemHealth);
 
       for (const integration of systemHealthIntegrations) {
-        const typedIntegration = integration as typeof integration & {
-          getDiscoveredDataAsync: (options?: {
-            signal?: AbortSignal;
-          }) => Promise<{
-            instances: string[];
-            queryResults: Map<string, unknown>;
-          }>;
-          getServerMetricsAsync: (
-            server: string,
-            options?: {
-              signal?: AbortSignal;
-              instances?: string[];
-              queryResults?: Map<string, unknown>;
-            },
-          ) => Promise<ServerMetrics | null>;
-        };
-
         let discovered: {
           instances: string[];
           queryResults: Map<string, unknown>;
         };
         try {
-          discovered = await typedIntegration.getDiscoveredDataAsync();
+          discovered = await integration.getDiscoveredDataAsync();
         } catch (err) {
           ctx.logger.error(
             {
@@ -127,7 +101,7 @@ export const systemHealthRouter = createTRPCRouter({
         }
 
         try {
-          const serverMetrics = await typedIntegration.getServerMetricsAsync(
+          const serverMetrics = await integration.getServerMetricsAsync(
             input.server,
             discovered,
           );

@@ -1,4 +1,4 @@
-import { PrometheusClient } from './client';
+import type { PrometheusClient } from './client';
 import {
   GROUPING_LABELS,
   SYSTEM_MOUNTPOINTS,
@@ -22,6 +22,32 @@ export class PrometheusDiscovery {
 
   constructor(client: PrometheusClient) {
     this.client = client;
+  }
+
+  /**
+   * Determine if a mountpoint is a system mount.
+   */
+  static isSystemMount(mountpoint: string): boolean {
+    // Check if it's in the system mountpoints list
+    if (
+      SYSTEM_MOUNTPOINTS.includes(
+        mountpoint as (typeof SYSTEM_MOUNTPOINTS)[number],
+      )
+    ) {
+      return true;
+    }
+
+    // Check if it's explicitly excluded
+    if (
+      NON_SYSTEM_MOUNT_EXCLUDE.some((exclude: string) =>
+        mountpoint.startsWith(exclude),
+      )
+    ) {
+      return false;
+    }
+
+    // Default: non-system mount
+    return false;
   }
 
   /**
@@ -59,11 +85,11 @@ export class PrometheusDiscovery {
    */
   async discoverSensors(
     signal?: AbortSignal,
-  ): Promise<Array<{ chip: string; sensor: string }> | null> {
+  ): Promise<{ chip: string; sensor: string }[] | null> {
     const chips = await this.client.labelValues('chip', signal);
     if (!chips) return null;
 
-    const sensors: Array<{ chip: string; sensor: string }> = [];
+    const sensors: { chip: string; sensor: string }[] = [];
 
     for (const chip of chips) {
       const sensorValues = await this.client.labelValues('sensor', signal);
@@ -81,39 +107,13 @@ export class PrometheusDiscovery {
    * Discover all relevant labels for a metric.
    * Used for dynamic query building.
    */
-  async discoverMetricLabels(
+  discoverMetricLabels(
     _metricName: string,
     _signal?: AbortSignal,
   ): Promise<string[]> {
     // This requires a different approach - we'd need to query the metric first
     // and extract unique label names from the response
     // For now, we use the predefined GROUPING_LABELS
-    return [...GROUPING_LABELS];
-  }
-
-  /**
-   * Determine if a mountpoint is a system mount.
-   */
-  static isSystemMount(mountpoint: string): boolean {
-    // Check if it's in the system mountpoints list
-    if (
-      SYSTEM_MOUNTPOINTS.includes(
-        mountpoint as (typeof SYSTEM_MOUNTPOINTS)[number],
-      )
-    ) {
-      return true;
-    }
-
-    // Check if it's explicitly excluded
-    if (
-      NON_SYSTEM_MOUNT_EXCLUDE.some((exclude: string) =>
-        mountpoint.startsWith(exclude),
-      )
-    ) {
-      return false;
-    }
-
-    // Default: non-system mount
-    return false;
+    return Promise.resolve([...GROUPING_LABELS]);
   }
 }

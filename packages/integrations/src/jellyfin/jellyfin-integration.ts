@@ -1,10 +1,8 @@
 import { type MediaReleaseEvent } from '@dashboard/contracts';
 import { Integration } from '../base/integration';
-import {
-  jellyfinItemsResponseSchema,
-  JellyfinItem,
-} from './schemas/jellyfin-items';
-import { IMediaReleasesIntegration } from '../base/media-releases';
+import type { JellyfinItem } from './schemas/jellyfin-items';
+import { jellyfinItemsResponseSchema } from './schemas/jellyfin-items';
+import type { IMediaReleasesIntegration } from '../base/media-releases';
 
 export class JellyfinIntegration
   extends Integration

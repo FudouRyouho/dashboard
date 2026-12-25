@@ -1,5 +1,5 @@
-import { Integration } from './integration';
-import { PrometheusNormalized, ServerMetrics } from '../prometheus/types';
+import type { Integration } from './integration';
+import type { PrometheusNormalized, ServerMetrics } from '../prometheus/types';
 
 /**
  * Capability interface for system health metrics.
@@ -26,7 +26,7 @@ export interface ISystemHealthIntegration {
  */
 export const supportsSystemHealth = (
   integration: Integration,
-): integration is ISystemHealthIntegration & Integration =>
+): integration is Integration & ISystemHealthIntegration =>
   typeof (integration as Partial<ISystemHealthIntegration>)[
     'getSystemMetricsAsync'
   ] === 'function';

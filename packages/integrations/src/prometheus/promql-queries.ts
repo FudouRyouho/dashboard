@@ -109,11 +109,11 @@ export type PrometheusQueryKey = keyof typeof PROMETHEUS_QUERIES;
 /**
  * Get all query definitions as an array for batch execution.
  */
-export function getAllQueries(): Array<{
+export function getAllQueries(): {
   key: PrometheusQueryKey;
   promql: string;
   groupingLabels: readonly string[];
-}> {
+}[] {
   return Object.entries(PROMETHEUS_QUERIES).map(([key, def]) => ({
     key: key as PrometheusQueryKey,
     promql: def.promql,

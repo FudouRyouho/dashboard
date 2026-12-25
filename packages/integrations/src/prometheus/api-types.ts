@@ -27,7 +27,7 @@ export interface PrometheusIntegrationConfig {
  * Response from Prometheus label_values API.
  */
 export interface PrometheusLabelValuesResponse {
-  status: 'success' | 'error';
+  status: 'error' | 'success';
   data: string[];
   error?: string;
   errorType?: string;
@@ -37,13 +37,13 @@ export interface PrometheusLabelValuesResponse {
  * Response from Prometheus instant query API.
  */
 export interface PrometheusQueryResponse {
-  status: 'success' | 'error';
+  status: 'error' | 'success';
   data: {
-    resultType: 'vector' | 'scalar' | 'matrix' | 'string';
-    result: Array<{
+    resultType: 'matrix' | 'scalar' | 'string' | 'vector';
+    result: {
       metric: Record<string, string>;
       value: [number, string];
-    }>;
+    }[];
   };
   error?: string;
   errorType?: string;

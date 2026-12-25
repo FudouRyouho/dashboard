@@ -12,7 +12,7 @@ export interface PrometheusNormalized {
   /** Timestamp of last successful scrape (Unix seconds) */
   lastScrapeTime?: number;
   /** Health status of the target */
-  status?: 'up' | 'down' | 'unknown';
+  status?: 'down' | 'unknown' | 'up';
   /** Metrics grouped by category */
   metrics: MetricSeries[];
 }
