@@ -1,30 +1,23 @@
 import { createTRPCRouter, publicProcedure, type TRPCContext } from '../trpc';
 import { TRPCError } from '@trpc/server';
-import { getIntegrationFactory } from '@dashboard/integrations';
+import { isKindRegistered } from '@dashboard/integrations';
 import {
   getAllPoliciesByIntegrationId,
-  getIntegrationById,
   getPolicyByIntegrationAndType,
   upsertTaskPolicy,
   deleteTaskPolicy,
+  type IntegrationInstanceRow,
+  type TaskType,
 } from '@dashboard/db';
 import { z } from 'zod';
 import { RuntimeManagerStoppingError } from '../runtime/runtime-manager';
+import { supportsTaskType } from '../tasks/task-capabilities';
 
-const taskCapability = {
-  calendar: 'calendar',
-  'media-releases': 'mediaReleases',
-  docker: 'docker',
-} as const;
-
-type PolicyTaskType = keyof typeof taskCapability;
-
-async function validatePolicyCapability(
-  ctx: TRPCContext,
+function assertPolicySupported(
+  integration: IntegrationInstanceRow | null,
   integrationId: string,
-  taskType: PolicyTaskType,
-): Promise<void> {
-  const integration = await getIntegrationById(ctx.db, integrationId);
+  taskType: TaskType,
+): void {
   if (!integration) {
     throw new TRPCError({
       code: 'NOT_FOUND',
@@ -32,15 +25,14 @@ async function validatePolicyCapability(
     });
   }
 
-  const factory = getIntegrationFactory(integration.kind);
-  if (!factory) {
+  if (!isKindRegistered(integration.kind)) {
     throw new TRPCError({
       code: 'BAD_REQUEST',
       message: `Integration "${integrationId}" has an unsupported integration kind`,
     });
   }
 
-  if (!factory.metadata.capabilities.includes(taskCapability[taskType])) {
+  if (!supportsTaskType(integration.kind, taskType)) {
     throw new TRPCError({
       code: 'BAD_REQUEST',
       message: `Integration "${integrationId}" (${integration.kind}) does not support task type "${taskType}"`,
@@ -97,8 +89,9 @@ export const policiesRouter = createTRPCRouter({
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      await validatePolicyCapability(ctx, input.integrationId, input.taskType);
-      await upsertTaskPolicy(ctx.db, input);
+      await upsertTaskPolicy(ctx.db, input, (integration) =>
+        assertPolicySupported(integration, input.integrationId, input.taskType),
+      );
       await reconcilePersistedPolicy(ctx);
     }),
 

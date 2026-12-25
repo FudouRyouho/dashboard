@@ -9,7 +9,7 @@ El servidor crea instancias de integración a partir de la configuración guarda
 1. El módulo de registro de cada servicio proporciona una `IntegrationFactory` con metadatos y `create(input)`.
 2. Importar el [punto de entrada del paquete](../packages/integrations/src/index.ts) carga los módulos de registro, incluidos Prowlarr y qBittorrent.
 3. [`registerIntegration`](../packages/integrations/src/registry.ts) almacena las fábricas por tipo y rechaza los tipos duplicados.
-4. La [inicialización del servidor](../apps/server/src/bootstrap/integrations.ts) lee las filas configuradas, valida los secretos obligatorios e instancia las fábricas correspondientes. Se omiten las filas sin una fábrica correspondiente.
+4. La [inicialización del servidor](../apps/server/src/bootstrap/integrations.ts) recibe las filas configuradas, valida los secretos obligatorios e instancia las fábricas correspondientes. Se omiten las filas sin una fábrica correspondiente.
 
 El registro evita que el código de inicialización tenga que importar cada clase concreta. **No** hace que añadir una integración sea un cambio limitado a una carpeta: la incorporación también requiere los contratos, las definiciones, la importación del registro en el punto de entrada, las pruebas y la configuración del servidor pertinentes. Véase [Añadir una integración](../packages/integrations/README.md#adding-an-integration).
 

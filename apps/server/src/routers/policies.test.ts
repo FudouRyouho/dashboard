@@ -10,16 +10,21 @@ const mockUpsertTaskPolicy = vi.fn();
 const mockDeleteTaskPolicy = vi.fn();
 
 vi.mock('@dashboard/db', () => ({
-  getIntegrationById: (...args: Parameters<typeof mockGetIntegrationById>) =>
-    mockGetIntegrationById(...args),
   getAllPoliciesByIntegrationId: (
     ...args: Parameters<typeof mockGetAllPoliciesByIntegrationId>
   ) => mockGetAllPoliciesByIntegrationId(...args),
   getPolicyByIntegrationAndType: (
     ...args: Parameters<typeof mockGetPolicyByIntegrationAndType>
   ) => mockGetPolicyByIntegrationAndType(...args),
-  upsertTaskPolicy: (...args: Parameters<typeof mockUpsertTaskPolicy>) =>
-    mockUpsertTaskPolicy(...args),
+  // Like the real query: check the stored integration, then write.
+  upsertTaskPolicy: async (
+    db: DB,
+    input: { integrationId: string },
+    assertIntegration: (integration: unknown) => void,
+  ) => {
+    assertIntegration(await mockGetIntegrationById(db, input.integrationId));
+    return mockUpsertTaskPolicy(db, input);
+  },
   deleteTaskPolicy: (...args: Parameters<typeof mockDeleteTaskPolicy>) =>
     mockDeleteTaskPolicy(...args),
 }));

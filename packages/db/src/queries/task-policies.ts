@@ -1,5 +1,7 @@
 import type { DB } from '../connection';
+import { integrationInstances } from '../schemas/integrations';
 import { taskPolicies } from '../schemas/tasks';
+import { toIntegrationRow, type IntegrationInstanceRow } from './integrations';
 import { eq, and } from 'drizzle-orm';
 
 export type TaskType = 'calendar' | 'media-releases' | 'docker';
@@ -30,6 +32,12 @@ function parseRunOnStart(value: number | boolean): boolean {
   return value === 1 || value === true;
 }
 
+export function toTaskPolicyRow(
+  row: typeof taskPolicies.$inferSelect,
+): TaskPolicyRow {
+  return { ...row, runOnStart: parseRunOnStart(row.runOnStart) };
+}
+
 function serializeRunOnStart(value: boolean): number {
   return value ? 1 : 0;
 }
@@ -48,10 +56,7 @@ export async function getAllPoliciesByIntegrationId(
     .select()
     .from(taskPolicies)
     .where(eq(taskPolicies.integrationId, integrationId));
-  return results.map((r) => ({
-    ...r,
-    runOnStart: parseRunOnStart(r.runOnStart),
-  })) as unknown as TaskPolicyRow[];
+  return results.map(toTaskPolicyRow);
 }
 
 /**
@@ -77,47 +82,69 @@ export async function getPolicyByIntegrationAndType(
     )
     .limit(1);
   const row = results[0];
-  if (!row) return null;
-  return {
-    ...row,
-    runOnStart: parseRunOnStart(row.runOnStart),
-  } as unknown as TaskPolicyRow;
+  return row ? toTaskPolicyRow(row) : null;
 }
 
 /**
- * Insert or update a task policy (unique constraint: integrationId + taskType)
- * @param db Database connection
- * @param input Policy data
+ * Insert or update the policy of an integration and task type in one write
+ * transaction.
+ * @param assertIntegration Runs before the write with the stored integration,
+ * or null when it does not exist; throwing leaves the database untouched.
  */
 export async function upsertTaskPolicy(
   db: DB,
   input: UpsertTaskPolicyInput,
+  assertIntegration?: (integration: IntegrationInstanceRow | null) => void,
 ): Promise<void> {
-  const existing = await getPolicyByIntegrationAndType(
-    db,
-    input.integrationId,
-    input.taskType,
-  );
-
-  const serializedInput = {
-    ...input,
+  const settings = {
+    everyMs: input.everyMs,
     runOnStart: serializeRunOnStart(input.runOnStart),
+    expectedDurationMs: input.expectedDurationMs,
+    failureMaxAttempts: input.failureMaxAttempts,
+    failureCooldownMs: input.failureCooldownMs,
   };
 
-  if (existing) {
-    await db
-      .update(taskPolicies)
-      .set({
-        everyMs: serializedInput.everyMs,
-        runOnStart: serializedInput.runOnStart,
-        expectedDurationMs: serializedInput.expectedDurationMs,
-        failureMaxAttempts: serializedInput.failureMaxAttempts,
-        failureCooldownMs: serializedInput.failureCooldownMs,
-      })
-      .where(eq(taskPolicies.id, existing.id));
-  } else {
-    await db.insert(taskPolicies).values(serializedInput);
-  }
+  // Immediate: take the write lock before reading what the write depends on.
+  db.transaction(
+    (tx) => {
+      if (assertIntegration) {
+        const integration = tx
+          .select()
+          .from(integrationInstances)
+          .where(eq(integrationInstances.id, input.integrationId))
+          .get();
+        assertIntegration(integration ? toIntegrationRow(integration) : null);
+      }
+
+      const existing = tx
+        .select({ id: taskPolicies.id })
+        .from(taskPolicies)
+        .where(
+          and(
+            eq(taskPolicies.integrationId, input.integrationId),
+            eq(taskPolicies.taskType, input.taskType),
+          ),
+        )
+        .get();
+
+      if (existing) {
+        tx.update(taskPolicies)
+          .set(settings)
+          .where(eq(taskPolicies.id, existing.id))
+          .run();
+      } else {
+        tx.insert(taskPolicies)
+          .values({
+            id: input.id,
+            integrationId: input.integrationId,
+            taskType: input.taskType,
+            ...settings,
+          })
+          .run();
+      }
+    },
+    { behavior: 'immediate' },
+  );
 }
 
 /**

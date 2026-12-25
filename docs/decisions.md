@@ -62,6 +62,8 @@ Fuentes: [enrutador de descargas](../apps/server/src/routers/downloads.ts), [enr
 
 El enrutador `integrations` gestiona la configuración de proveedores, no una capacidad de negocio. `upsertIntegrationInputSchema` es una unión discriminada estricta por `kind`: `sonarr`, `radarr`, `jellyfin`, `qbittorrent`, `docker`, `prometheus` y `prowlarr`.
 
+Cambiar el `kind` de una integración se rechaza con `CONFLICT` si alguna de sus políticas de tareas queda sin soporte. Las políticas no se borran ni se adaptan automáticamente: hay que eliminarlas antes. Esta validación y la de `policies.upsert` se ejecutan en la misma transacción que la escritura, que termina antes de reconciliar el runtime.
+
 Es necesario conocer el proveedor para validar sus credenciales obligatorias y su puerto predeterminado. Fuente: [contratos de integración](../packages/contracts/src/integrations.ts).
 
 ## 6. Lecturas de datos: instantáneas persistidas y consultas directas
@@ -114,7 +116,7 @@ Fuente: [tarea de Docker](../apps/server/src/tasks/docker-task.ts).
 
 Las operaciones de control intentan procesar cada ID proporcionado de forma secuencial. Los fallos se registran; cualquier fallo provoca un error tRPC al terminar los intentos, aunque las operaciones sobre otros contenedores hayan tenido éxito. No es una transacción atómica. El enrutador acepta un arreglo `ids` vacío; el esquema independiente `dockerContainerActionInputSchema` exige al menos un ID, por lo que esos validadores no son intercambiables.
 
-`dockerTask` sondea `getDashboardStatsAsync()` y almacena estadísticas, no la lista de contenedores devuelta por la consulta agregada. Existen contratos de políticas de Docker, pero el arranque del servidor solo copia actualmente las políticas de calendario y lanzamientos multimedia al mapa de políticas de tareas; las personalizaciones persistidas de Docker no se aplican ahí.
+`dockerTask` sondea `getDashboardStatsAsync()` y almacena estadísticas, no la lista de contenedores devuelta por la consulta agregada. El arranque aplica las políticas persistidas de Docker igual que las de calendario y lanzamientos multimedia.
 
 **Contexto histórico:** la descripción original del enrutador solo cubría `getContainers` y cuatro mutaciones, omitía el estado y los datos de contenedores en directo, y describía incorrectamente `{ ids }` como entrada suficiente para el enrutamiento.
 

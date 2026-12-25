@@ -1,4 +1,8 @@
-import { getAllPoliciesByIntegrationId, type DB } from '@dashboard/db';
+import {
+  getRuntimeConfigRows,
+  type DB,
+  type IntegrationInstanceRow,
+} from '@dashboard/db';
 import type { TaskDefinition, TaskPolicy } from '@dashboard/tasks';
 import { createTaskDefinitions } from '../tasks/create-task-definitions';
 import type { RegistryEntry } from './integrations';
@@ -15,14 +19,22 @@ export interface RuntimeConfig {
   taskDefinitions: TaskDefinition[];
 }
 
+/**
+ * Integrations and policies come from the same database snapshot, whose
+ * transaction is already closed when `buildRegistry` runs.
+ */
 export async function loadRuntimeConfig(
   db: DB,
-  registry: RegistryEntry[],
+  buildRegistry: (rows: IntegrationInstanceRow[]) => RegistryEntry[],
 ): Promise<RuntimeConfig> {
+  const rows = getRuntimeConfigRows(db);
+  const registry = buildRegistry(rows.integrations);
   const policiesByIntegration = new Map<string, IntegrationTaskPolicies>();
 
   for (const entry of registry) {
-    const policyRows = await getAllPoliciesByIntegrationId(db, entry.row.id);
+    const policyRows = rows.policies.filter(
+      (policy) => policy.integrationId === entry.row.id,
+    );
     const policies: IntegrationTaskPolicies = {};
 
     for (const row of policyRows) {

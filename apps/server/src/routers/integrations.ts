@@ -2,7 +2,8 @@ import { createTRPCRouter, publicProcedure, type TRPCContext } from '../trpc';
 import { TRPCError } from '@trpc/server';
 import { RuntimeManagerStoppingError } from '../runtime/runtime-manager';
 import { z } from 'zod';
-import type { getIntegrationById } from '@dashboard/db';
+import type { getIntegrationById, TaskType } from '@dashboard/db';
+import { supportsTaskType } from '../tasks/task-capabilities';
 import {
   integrationOutputSchema,
   type IntegrationKind,
@@ -41,6 +42,20 @@ function requireRuntimeManager(ctx: TRPCContext) {
     });
   }
   return ctx.runtimeManager;
+}
+
+function assertKindSupportsPolicies(
+  { id, kind }: { id: string; kind: IntegrationKind },
+  taskTypes: TaskType[],
+): void {
+  const unsupported = taskTypes.filter(
+    (taskType) => !supportsTaskType(kind, taskType),
+  );
+  if (unsupported.length === 0) return;
+  throw new TRPCError({
+    code: 'CONFLICT',
+    message: `Integration "${id}" cannot change to "${kind}": it has policies for unsupported task types: ${unsupported.sort().join(', ')}`,
+  });
 }
 
 async function reconcilePersistedMutation(ctx: TRPCContext): Promise<void> {
@@ -102,6 +117,7 @@ export const integrationsRouter = createTRPCRouter({
       const result = await upsertIntegration(
         ctx.db,
         input as import('@dashboard/db').UpsertIntegrationInput,
+        (taskTypes) => assertKindSupportsPolicies(input, taskTypes),
       );
       await reconcilePersistedMutation(ctx);
       return toIntegrationOutput(result);

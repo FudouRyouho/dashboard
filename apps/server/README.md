@@ -25,7 +25,7 @@ Necesita `apps/server/.env` (copiar de `.env.example`):
   - `mediaReleases.getLatest` — query, no input, returns latest releases per integration
   - `integrations.list` — query, no input, returns all integrations
   - `integrations.get` — query, input `{ id: string }`, returns one integration
-  - `integrations.upsert` — mutation, input `{ kind, ...fields }`, creates or updates
+  - `integrations.upsert` — mutation, input `{ kind, ...fields }`, creates or updates; fails with `CONFLICT` when a new `kind` does not support the existing task policies (delete those policies first)
   - `integrations.delete` — mutation, input `{ id: string }`, deletes an integration
   - `policies.listByIntegration` — query, input `{ integrationId: string }`, returns all task policies
   - `policies.get` — query, input `{ integrationId, taskType }`, returns one policy
