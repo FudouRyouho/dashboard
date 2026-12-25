@@ -8,16 +8,16 @@ Para consultar los comandos y la configuración, véase el [README raíz](../REA
 
 La siguiente tabla recoge las dependencias del espacio de trabajo declaradas en los manifiestos de los paquetes, no un grafo completo de importaciones del código ni una regla arquitectónica. Se omiten las bibliotecas externas, las dependencias de desarrollo y las dependencias de pares.
 
-| Paquete                                                           | Responsabilidad                                                                     | Dependencias declaradas del espacio de trabajo                |
-| ----------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| [`@dashboard/contracts`](../packages/contracts/README.md)         | Esquemas Zod, tipos y funciones auxiliares compartidas para derivar vistas de datos | Ninguna                                                       |
-| [`@dashboard/definitions`](../packages/definitions/README.md)     | Metadatos estáticos de integración y presentación                                   | `contracts`                                                   |
-| [`@dashboard/db`](../packages/db/README.md)                       | Conexión SQLite, migraciones, esquemas y consultas                                  | Ninguna                                                       |
-| [`@dashboard/integrations`](../packages/integrations/README.md)   | Adaptadores de servicios externos, fábricas y guardas de capacidad                  | `common`, `contracts`                                         |
-| [`@dashboard/tasks`](../packages/tasks/README.md)                 | Planificador, interfaces de almacenamiento, adaptadores SQLite y tarea de retención | `db`                                                          |
-| [`@dashboard/testing-utils`](../packages/testing-utils/README.md) | Fábricas de prueba, datos de prueba, contextos y utilidades MSW compartidos         | Ninguna; infraestructura de pruebas con dependencias de pares |
+| Paquete                                                           | Responsabilidad                                                                     | Dependencias declaradas del espacio de trabajo |
+| ----------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------- |
+| [`@dashboard/contracts`](../packages/contracts/README.md)         | Esquemas Zod, tipos y funciones auxiliares compartidas para derivar vistas de datos | Ninguna                                        |
+| [`@dashboard/definitions`](../packages/definitions/README.md)     | Metadatos estáticos de integración y presentación                                   | `contracts`                                    |
+| [`@dashboard/db`](../packages/db/README.md)                       | Conexión SQLite, migraciones, esquemas y consultas                                  | `contracts`                                    |
+| [`@dashboard/integrations`](../packages/integrations/README.md)   | Adaptadores de servicios externos, fábricas y guardas de capacidad                  | `common`, `contracts`                          |
+| [`@dashboard/tasks`](../packages/tasks/README.md)                 | Planificador, interfaces de almacenamiento, adaptadores SQLite y tarea de retención | `db`                                           |
+| [`@dashboard/testing-utils`](../packages/testing-utils/README.md) | Fábricas de prueba, datos de prueba, contextos y utilidades MSW compartidos         | `contracts`, `integrations`                    |
 
-Algunos manifiestos no reflejan por completo las importaciones del código: `db` importa tipos de `contracts` sin declararlo, y `testing-utils` importa `IntegrationError` de `integrations` en tiempo de ejecución sin declarar esa dependencia del espacio de trabajo. Son omisiones de los manifiestos, no reglas deliberadas de capas de dependencias. `testing-utils` sigue siendo infraestructura de pruebas, no una capa de ejecución de la aplicación; sus funciones auxiliares son simulaciones, no sustituyen la verificación con una base de datos real.
+`integrations` usa `testing-utils` solo en sus pruebas, y `testing-utils` importa `IntegrationError` de `integrations`: es un ciclo entre ambos que pnpm advierte y que no afecta a la ejecución. `testing-utils` sigue siendo infraestructura de pruebas, no una capa de ejecución de la aplicación; sus funciones auxiliares son simulaciones, no sustituyen la verificación con una base de datos real.
 
 ### Composición del servidor
 

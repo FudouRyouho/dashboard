@@ -8,26 +8,27 @@ Cliente web del dashboard. Vite 8 + React 19 + Mantine 9.
 
 ## Estado
 
-UI sobre **mock data**:
+Todas las secciones cargan sus datos desde `/trpc` con el cliente de `src/api/client.ts`. En desarrollo, Vite redirige `/trpc` e `/icons` al servidor, que tiene que estar levantado.
 
-  - calendar.mock.ts
-  - docker.mock.ts
-  - downloads.mock.ts
-  - integrations.mock.ts  (shape = integrationOutputSchema, 7 kinds, sin status/secrets)
-  - media-releases.mock.ts (shape = {integration, status, releases}[])
-  - system-health.mock.ts  (con name/status/lastScrapeTime del normalizer)
+Todavía no está conectado:
+
+- **Integraciones:** editar y borrar solo cambian el estado local; no se guardan en el servidor.
+- **Docker y descargas:** las acciones de sus menús contextuales no envían nada al servidor.
+- **Indicador de integraciones:** la conectividad que muestra es simulada.
 
 ## Estructura
 
+- `api/` — cliente HTTP de `/trpc`, con `fetch` y sin dependencias de tRPC
+- `components/` — piezas compartidas entre secciones
 - `shell/` — layout: header, tabs, cambio de tema
 - `sections/` — una carpeta por sección del dashboard; cada una exporta solo `XxxBase` como puerta de entrada
   - `calendar/` — `CalendarBase`, `CalendarDay`, `CalendarEventList`, `calendar-colors.ts`
-  - `docker/` — `DockerSectionBase`, `DockerContainerTable`, `DockerContainerRow`, `DockerContainerContextMenu`, `DockerStatsBar`, `docker-colors.ts`, `docker-format.ts`, `types.ts`
-  - `downloads/` — `DownloadsSectionBase`, `DownloadTable`, `TorrentRow`, `TorrentNameCell`, `DownloadContextMenu`, `StatsBar`, `FooterBar`, `StateFilter`, `downloads-colors.ts`, `format.ts`
+  - `docker/` — `DockerSectionBase`, `DockerContainerTable`, `DockerContainerRow`, `DockerContainerContextMenu`, `docker-colors.ts`, `docker-format.ts`, `types.ts`
+  - `downloads/` — `DownloadsSectionBase`, `DownloadTable`, `TorrentRow`, `TorrentNameCell`, `DownloadContextMenu`, `downloads-colors.ts`, `format.ts`
   - `integrations/` — `IntegrationsBase`, `IntegrationCard`, `IntegrationEditModal`, `useIntegrationsState.ts`
   - `media-releases/` — `MediaReleasesBase`, `MediaReleaseItem`, `media-releases-colors.ts`, `OverflowBadge`, `types.ts`
   - `system-health/` — `SystemHealthBase`, `CpuMemoryRings`, `MetricRing`, `DiskUsageList`, `NetworkInterfacesList`, `SensorList`, `NetworkSummaryBar`, `health-colors.ts`, `format.ts`
-- `mock/` — datos de prueba, tipados contra `@dashboard/integrations`
+- `mock/` — datos de ejemplo tipados contra `@dashboard/contracts`; las secciones ya no los muestran
 - `theme.ts` — tema de Mantine
 
 ## Lo que no es obvio

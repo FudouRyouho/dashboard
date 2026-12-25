@@ -16,6 +16,10 @@
   "scripts": {
     "typecheck": "tsc --noEmit"
   },
+  "dependencies": {
+    "@dashboard/contracts": "workspace:*",
+    "@dashboard/integrations": "workspace:*"
+  },
   "peerDependencies": {
     "vitest": "*",
     "zod": "catalog:",

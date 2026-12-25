@@ -13,6 +13,8 @@
   "dependencies": {
     "@dashboard/common": "workspace:*",
     "@dashboard/contracts": "workspace:*",
+    "@dashboard/db": "workspace:*",
+    "@dashboard/definitions": "workspace:*",
     "@dashboard/integrations": "workspace:*",
     "@dashboard/tasks": "workspace:*",
     "@fastify/static": "^10.1.3",
