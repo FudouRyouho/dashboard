@@ -4,10 +4,10 @@ import { fastifyTRPCPlugin } from '@trpc/server/adapters/fastify';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import {
   createConnection,
-  getAllIntegrations,
   getIntegrationById,
   getPolicyByIntegrationAndType,
   runMigrations,
+  type IntegrationInstanceRow,
   upsertIntegration,
 } from '@dashboard/db';
 import { integrationOutputSchema } from '@dashboard/contracts';
@@ -76,8 +76,8 @@ async function createRuntimeHarness(drainMs = 100) {
   const dockerStartEntered = deferred<void>();
   const releaseDockerStart = deferred<void>();
   let dockerOperationFinished = false;
-  const registryEntries = async () =>
-    (await getAllIntegrations(db)).map((row) => ({
+  const registryEntries = (rows: IntegrationInstanceRow[]) =>
+    rows.map((row) => ({
       row,
       integration: createDockerIntegration(row.id, row.url, async () => {
         dockerStartEntered.resolve(undefined);
@@ -85,9 +85,7 @@ async function createRuntimeHarness(drainMs = 100) {
         dockerOperationFinished = true;
       }),
     }));
-  const loadConfig = vi.fn(async () =>
-    loadRuntimeConfig(db, await registryEntries()),
-  );
+  const loadConfig = vi.fn(async () => loadRuntimeConfig(db, registryEntries));
   const initialConfig = await loadConfig();
   const scheduler = {
     prepare: vi.fn((definitions: TaskDefinition[]) => ({

@@ -3,6 +3,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest';
 import {
   createConnection,
   runMigrations,
+  getAllIntegrations,
   upsertIntegration,
 } from '@dashboard/db';
 import { createTestTRPCContext } from '@dashboard/testing-utils';
@@ -74,7 +75,7 @@ describe('systemHealthRouter with a real Prometheus integration', () => {
         port: PROMETHEUS_PORT,
       });
 
-      const registry = await createIntegrationRegistry(db);
+      const registry = createIntegrationRegistry(await getAllIntegrations(db));
       const ctx = createTestTRPCContext({ db });
       ctx.integrations = registry.map(({ integration }) => integration);
       const caller = systemHealthRouter.createCaller(ctx);

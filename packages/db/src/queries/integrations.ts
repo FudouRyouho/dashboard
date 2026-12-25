@@ -29,6 +29,12 @@ export interface UpsertIntegrationInput {
   port?: number | null;
 }
 
+export function toIntegrationRow(
+  row: typeof integrationInstances.$inferSelect,
+): IntegrationInstanceRow {
+  return { ...row, kind: row.kind as IntegrationKind };
+}
+
 /**
  * Get all integration instances, sorted by creation date descending
  * @param db Database connection
@@ -41,7 +47,7 @@ export async function getAllIntegrations(
     .select()
     .from(integrationInstances)
     .orderBy(desc(integrationInstances.createdAt));
-  return rows.map((r) => ({ ...r, kind: r.kind as IntegrationKind }));
+  return rows.map(toIntegrationRow);
 }
 
 /**

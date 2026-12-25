@@ -46,13 +46,13 @@ export async function startServer(appConfig: Config) {
   const store = createSnapshotStoreDB(db);
   const runLog = createRunLogDB<IntegrationErrorReason>(db);
 
-  const loadConfig = async () => {
-    const registry = await createIntegrationRegistry(db, (msg, meta) => {
-      // Use 'err' key so pino's default error serializer picks it up
-      server.log.info({ err: meta?.err ?? meta }, msg);
-    });
-    return loadRuntimeConfig(db, registry);
-  };
+  const loadConfig = () =>
+    loadRuntimeConfig(db, (rows) =>
+      createIntegrationRegistry(rows, (msg, meta) => {
+        // Use 'err' key so pino's default error serializer picks it up
+        server.log.info({ err: meta?.err ?? meta }, msg);
+      }),
+    );
   const runtimeConfig = await loadConfig();
   const tasks = runtimeConfig.taskDefinitions;
   const purgeTask = createPurgeTask({ db, daysToKeep: 30, logger: server.log });

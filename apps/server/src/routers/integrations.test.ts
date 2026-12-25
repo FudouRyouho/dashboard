@@ -110,7 +110,7 @@ async function runtimeCaller() {
     stop: vi.fn(async () => {}),
   } satisfies Scheduler;
   const loadConfig = vi.fn(async () =>
-    loadRuntimeConfig(db, await createIntegrationRegistry(db)),
+    loadRuntimeConfig(db, createIntegrationRegistry),
   );
   const manager = createRuntimeManager({
     initialConfig: await loadConfig(),
@@ -344,10 +344,7 @@ describe('integration runtime hot-apply', () => {
         expect(await isolated.get({ id: sonarrInput.id })).toBeNull();
       }
       expect(manager.reconcile).toHaveBeenCalledTimes(1);
-      const restarted = await loadRuntimeConfig(
-        db,
-        await createIntegrationRegistry(db),
-      );
+      const restarted = await loadRuntimeConfig(db, createIntegrationRegistry);
       expect(restarted.registry.map(({ row }) => row.id)).toEqual(
         operation === 'upsert' ? [sonarrInput.id] : [],
       );

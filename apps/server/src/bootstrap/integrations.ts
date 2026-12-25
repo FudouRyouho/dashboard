@@ -1,6 +1,4 @@
 import { Integration, IntegrationInput } from '@dashboard/integrations';
-import type { DB } from '@dashboard/db';
-import { getAllIntegrations } from '@dashboard/db';
 import type { IntegrationInstanceRow } from '@dashboard/db';
 import { getAllIntegrationFactories } from '@dashboard/integrations';
 import { type IntegrationKind, secretRequirements } from '@dashboard/contracts';
@@ -61,11 +59,11 @@ const toInput = (
   };
 };
 
-export const createIntegrationRegistry = async (
-  db: DB,
+/** Rows whose kind has no registered factory are skipped. */
+export const createIntegrationRegistry = (
+  integrations: IntegrationInstanceRow[],
   logger?: (msg: string, meta?: Record<string, unknown>) => void,
-): Promise<RegistryEntry[]> => {
-  const integrations = await getAllIntegrations(db);
+): RegistryEntry[] => {
   const entries: RegistryEntry[] = [];
   const factories = getAllIntegrationFactories();
   const factoryByKind = new Map(factories.map((f) => [f.metadata.kind, f]));

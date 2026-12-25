@@ -16,6 +16,8 @@ Capa de persistencia SQLite implementada con Drizzle ORM y `better-sqlite3`. Ges
 
 Los módulos de esquema y consultas abarcan la configuración de integraciones, las políticas de tareas, las instantáneas de tareas y el historial de ejecuciones. Las instantáneas son registros serializados como JSON y las ejecuciones de tareas se almacenan como filas; la tarea de purga de la capa de tareas realiza la limpieza según la política de retención.
 
+`getRuntimeConfigRows(db)` lee integraciones y políticas en una sola transacción, para que el servidor nunca combine valores de instantes distintos.
+
 ## Dependencias y pruebas
 
 El paquete utiliza Drizzle ORM y `better-sqlite3`. Las pruebas del repositorio comprueban el comportamiento de las consultas y las migraciones; ejecútalas desde la raíz del espacio de trabajo con `pnpm test`. Las pruebas que utilizan bases de datos deben usar bases de datos desechables y limpiar sus archivos.

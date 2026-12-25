@@ -1,8 +1,10 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import {
   createConnection,
-  getAllIntegrations,
   runMigrations,
   upsertIntegration,
   upsertTaskPolicy,
@@ -61,9 +63,6 @@ test('loads and applies calendar, media-release, and Docker policies', async () 
       });
     }
 
-    const [row] = await getAllIntegrations(db);
-    if (!row) throw new Error('Expected the seeded integration row');
-
     const integration = {
       publicIntegration: { id: integrationId },
       getCalendarEventsAsync: async () => [],
@@ -75,7 +74,9 @@ test('loads and applies calendar, media-release, and Docker policies', async () 
       removeContainerAsync: async () => {},
     } as unknown as RegistryEntry['integration'];
 
-    const runtimeConfig = await loadRuntimeConfig(db, [{ row, integration }]);
+    const runtimeConfig = await loadRuntimeConfig(db, (rows) =>
+      rows.map((row) => ({ row, integration })),
+    );
 
     expect(runtimeConfig.policiesByIntegration.get(integrationId)).toEqual({
       calendar: {
@@ -109,5 +110,105 @@ test('loads and applies calendar, media-release, and Docker policies', async () 
     ]);
   } finally {
     db.$client.close();
+  }
+});
+
+test('a commit between both reads never mixes two generations', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'runtime-config-'));
+  const path = join(dir, 'test.sqlite');
+  const db = createConnection(path);
+  const writer = createConnection(path);
+  try {
+    // WAL lets the second connection commit while the loader is reading.
+    db.$client.pragma('journal_mode = WAL');
+    await runMigrations(db, migrationsFolder);
+    const id = 'mixed-generations';
+    await upsertIntegration(db, {
+      id,
+      kind: 'sonarr',
+      name: 'Before',
+      url: 'http://sonarr.test',
+    });
+    const policy = {
+      id: 'policy',
+      integrationId: id,
+      runOnStart: false,
+      expectedDurationMs: 1,
+      failureMaxAttempts: 1,
+      failureCooldownMs: 1,
+    };
+    await upsertTaskPolicy(db, {
+      ...policy,
+      taskType: 'calendar',
+      everyMs: 1000,
+    });
+
+    const commitNextGeneration = vi.fn(() =>
+      writer.$client.transaction(() => {
+        writer.$client
+          .prepare(
+            "UPDATE integration_instances SET kind = 'docker', name = 'After'",
+          )
+          .run();
+        writer.$client
+          .prepare(
+            "UPDATE task_policies SET task_type = 'docker', every_ms = 2000",
+          )
+          .run();
+      })(),
+    );
+    // Barrier: commit once integrations were read, right before policies are.
+    const prepare = db.$client.prepare.bind(db.$client);
+    vi.spyOn(db.$client, 'prepare').mockImplementation((sql: string) => {
+      if (
+        sql.includes('task_policies') &&
+        commitNextGeneration.mock.calls.length === 0
+      ) {
+        commitNextGeneration();
+      }
+      return prepare(sql);
+    });
+
+    const load = async () => {
+      const seen: { kind: string; name: string; inTransaction: boolean }[] = [];
+      const config = await loadRuntimeConfig(db, (rows) =>
+        rows.map((row) => {
+          seen.push({
+            kind: row.kind,
+            name: row.name,
+            inTransaction: db.$client.inTransaction,
+          });
+          return {
+            row,
+            integration: {
+              publicIntegration: { id: row.id },
+              getCalendarEventsAsync: async () => [],
+              getDashboardStatsAsync: async () => ({}) as never,
+              startContainerAsync: async () => {},
+              stopContainerAsync: async () => {},
+              restartContainerAsync: async () => {},
+              removeContainerAsync: async () => {},
+            } as unknown as RegistryEntry['integration'],
+          };
+        }),
+      );
+      const policies = config.policiesByIntegration.get(id) ?? {};
+      return { seen, policies: Object.keys(policies) };
+    };
+
+    expect(await load()).toEqual({
+      seen: [{ kind: 'sonarr', name: 'Before', inTransaction: false }],
+      policies: ['calendar'],
+    });
+    expect(commitNextGeneration).toHaveBeenCalledTimes(1);
+    expect(await load()).toEqual({
+      seen: [{ kind: 'docker', name: 'After', inTransaction: false }],
+      policies: ['docker'],
+    });
+  } finally {
+    vi.restoreAllMocks();
+    db.$client.close();
+    writer.$client.close();
+    rmSync(dir, { recursive: true, force: true });
   }
 });

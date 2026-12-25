@@ -30,6 +30,12 @@ function parseRunOnStart(value: number | boolean): boolean {
   return value === 1 || value === true;
 }
 
+export function toTaskPolicyRow(
+  row: typeof taskPolicies.$inferSelect,
+): TaskPolicyRow {
+  return { ...row, runOnStart: parseRunOnStart(row.runOnStart) };
+}
+
 function serializeRunOnStart(value: boolean): number {
   return value ? 1 : 0;
 }
@@ -48,10 +54,7 @@ export async function getAllPoliciesByIntegrationId(
     .select()
     .from(taskPolicies)
     .where(eq(taskPolicies.integrationId, integrationId));
-  return results.map((r) => ({
-    ...r,
-    runOnStart: parseRunOnStart(r.runOnStart),
-  })) as unknown as TaskPolicyRow[];
+  return results.map(toTaskPolicyRow);
 }
 
 /**
@@ -77,11 +80,7 @@ export async function getPolicyByIntegrationAndType(
     )
     .limit(1);
   const row = results[0];
-  if (!row) return null;
-  return {
-    ...row,
-    runOnStart: parseRunOnStart(row.runOnStart),
-  } as unknown as TaskPolicyRow;
+  return row ? toTaskPolicyRow(row) : null;
 }
 
 /**

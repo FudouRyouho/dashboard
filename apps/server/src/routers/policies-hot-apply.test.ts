@@ -2,9 +2,9 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import {
   createConnection,
-  getAllIntegrations,
   getPolicyByIntegrationAndType,
   runMigrations,
+  type IntegrationInstanceRow,
   upsertIntegration,
   upsertTaskPolicy,
 } from '@dashboard/db';
@@ -118,17 +118,15 @@ async function createRuntimeHarness(kind: FixtureIntegrationKind = 'sonarr') {
     url: 'http://sonarr.test',
   });
 
-  const registryEntries = async () =>
-    (await getAllIntegrations(db)).map((row) => ({
+  const registryEntries = (rows: IntegrationInstanceRow[]) =>
+    rows.map((row) => ({
       row,
       integration: createIntegration(
         row.id,
         row.kind as FixtureIntegrationKind,
       ),
     }));
-  const loadConfig = vi.fn(async () =>
-    loadRuntimeConfig(db, await registryEntries()),
-  );
+  const loadConfig = vi.fn(async () => loadRuntimeConfig(db, registryEntries));
   const initialConfig = await loadConfig();
   const scheduler = {
     prepare: vi.fn((definitions: TaskDefinition[]) => ({
@@ -497,7 +495,7 @@ describe('policy runtime hot-apply', () => {
     expect(
       await getPolicyByIntegrationAndType(db, integrationId, 'docker'),
     ).toMatchObject(policy);
-    const restarted = await loadRuntimeConfig(db, await registryEntries());
+    const restarted = await loadRuntimeConfig(db, registryEntries);
     expect(
       restarted.policiesByIntegration.get(integrationId)?.docker,
     ).toMatchObject({
