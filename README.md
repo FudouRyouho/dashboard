@@ -52,6 +52,7 @@ El proyecto no está pensado como un producto final, sino como una reimplementac
 - Se valida la respuesta de la integración antes de mapearla al contrato de calendario
 - Hay tests con `vitest` en las apps y en los paquetes, salvo `definitions` y `testing-utils` (ver [`docs/TESTING.md`](docs/TESTING.md))
 - La política de versiones, releases y milestones está en [`docs/versioning.md`](docs/versioning.md)
+- El servidor se despliega con Docker Compose (ver [`docs/deployment.md`](docs/deployment.md))
 
 ## Estructura
 

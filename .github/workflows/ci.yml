@@ -49,3 +49,12 @@ jobs:
           name: coverage-report
           path: coverage/
           retention-days: 30
+
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the image and check the container
+        run: ./scripts/check-container.sh
