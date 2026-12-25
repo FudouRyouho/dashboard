@@ -6,6 +6,7 @@ export const baseConfig = tseslint.config(
     ignores: [
       '**/node_modules/**',
       'references/**',
+      '.working/**',
       '.claude/worktrees/**',
       '**/coverage/**',
       '**/*.test.*',
