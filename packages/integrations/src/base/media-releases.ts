@@ -1,5 +1,5 @@
-import { MediaReleaseEvent } from '@dashboard/contracts';
-import { Integration } from './integration';
+import type { MediaReleaseEvent } from '@dashboard/contracts';
+import type { Integration } from './integration';
 
 export interface IMediaReleasesIntegration {
   getMediaReleasesAsync(options?: {

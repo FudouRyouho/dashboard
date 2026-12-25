@@ -18,21 +18,27 @@ export type HandlerConfig =
       apiKey?: string;
       responses?: {
         calendar?:
-          'success' | 'error_401' | 'error_500' | 'malformed' | 'empty';
+          'empty' | 'error_401' | 'error_500' | 'malformed' | 'success';
       };
     })
   | (BaseHandlerConfig & {
       apiKey?: string;
       responses?: {
-        items?: 'success' | 'error_401' | 'error_500' | 'malformed' | 'empty';
+        items?: 'empty' | 'error_401' | 'error_500' | 'malformed' | 'success';
       };
     })
   | (BaseHandlerConfig & {
       responses?: {
         containers?:
-          'success' | 'error_401' | 'error_500' | 'malformed' | 'empty';
-        volumes?: 'success' | 'error_500' | 'empty';
-        networks?: 'success' | 'error_500' | 'empty';
+          'empty' | 'error_401' | 'error_500' | 'malformed' | 'success';
+        volumes?: 'empty' | 'error_500' | 'success';
+        networks?: 'empty' | 'error_500' | 'success';
+      };
+    })
+  | (BaseHandlerConfig & {
+      responses?: {
+        query?: 'empty' | 'error_401' | 'error_500' | 'malformed' | 'success';
+        labelValues?: 'empty' | 'error_500' | 'success';
       };
     })
   | (BaseHandlerConfig & {
@@ -40,13 +46,7 @@ export type HandlerConfig =
       password?: string;
       responses?: {
         torrents?:
-          'success' | 'error_401' | 'error_500' | 'malformed' | 'empty';
-        appVersion?: 'success' | 'error_401' | 'error_500';
-      };
-    })
-  | (BaseHandlerConfig & {
-      responses?: {
-        query?: 'success' | 'error_401' | 'error_500' | 'malformed' | 'empty';
-        labelValues?: 'success' | 'error_500' | 'empty';
+          'empty' | 'error_401' | 'error_500' | 'malformed' | 'success';
+        appVersion?: 'error_401' | 'error_500' | 'success';
       };
     });

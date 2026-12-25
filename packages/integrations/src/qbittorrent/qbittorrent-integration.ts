@@ -1,6 +1,6 @@
 import { Integration } from '../base/integration';
 import { IntegrationError } from '../base/integration-error';
-import { IDownloadClientIntegration } from '../base/download-client';
+import type { IDownloadClientIntegration } from '../base/download-client';
 import type {
   DownloadClientItem,
   DownloadClientJobsAndStatus,
@@ -14,108 +14,13 @@ export class QbittorrentIntegration
 {
   private authCookie: string | null = null;
 
-  /**
-   * Authenticate against qBittorrent WebUI API.
-   * Uses username/password form login to obtain a session cookie (SID).
-   * qBittorrent does not support API key auth in this integration —
-   * only username/password form login (per decision #10 in docs/decisions.md).
-   */
-  private async authenticateAsync(): Promise<void> {
-    if (this.authCookie) return;
-
-    const loginUrl = this.url('/api/v2/auth/login');
-    const body = new URLSearchParams({
-      username: this.getSecretValue('username'),
-      password: this.getSecretValue('password'),
-    });
-
-    try {
-      const res = await fetch(loginUrl, {
-        method: 'POST',
-        body: body.toString(),
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        signal: AbortSignal.timeout(this.timeoutMs),
-      });
-
-      if (!res.ok) {
-        throw IntegrationError.fromHttpResponse(res.status, res.statusText);
-      }
-
-      const text = await res.text();
-      if (text !== 'Ok.') {
-        throw new IntegrationError(
-          'unauthorized',
-          `qBittorrent auth failed: ${text}`,
-        );
-      }
-
-      // Parse the SID cookie from Set-Cookie header
-      const setCookie = res.headers.get('set-cookie');
-      if (setCookie) {
-        const sidMatch = setCookie.match(/SID=([^;]+)/);
-        if (sidMatch?.[1]) {
-          this.authCookie = `SID=${sidMatch[1]}`;
-        }
-      }
-    } catch (error) {
-      if (error instanceof IntegrationError) throw error;
-      throw IntegrationError.fromTransport(error);
-    }
-  }
-
-  /**
-   * Make an authenticated request to qBittorrent API.
-   * Injects Referer, Origin, and Cookie headers automatically.
-   */
-  private async qbRequest<T>(
-    path: `/${string}`,
-    params?: Record<string, string | number | boolean>,
-    options?: { signal?: AbortSignal; method?: string; body?: string },
-  ): Promise<T> {
-    await this.authenticateAsync();
-
-    const url = this.url(path, params);
-    const headers: Record<string, string> = {};
-
-    if (this.authCookie) {
-      headers['Cookie'] = this.authCookie;
-    }
-
-    try {
-      // Use Integration.fetchJson which now injects Referer/Origin headers
-      // We need to pass init with our custom headers for cookie auth
-      const res = await fetch(url, {
-        method: options?.method ?? 'GET',
-        body: options?.body,
-        headers,
-        signal: options?.signal,
-      });
-
-      if (!res.ok && res.status !== 304) {
-        throw IntegrationError.fromHttpResponse(res.status, res.statusText);
-      }
-
-      const contentLength = res.headers.get('content-length');
-      if (!contentLength || contentLength === '0') return undefined as T;
-
-      const contentType = res.headers.get('content-type') ?? '';
-      if (contentType.includes('application/json')) {
-        return (await res.json()) as T;
-      }
-      return (await res.text()) as unknown as T;
-    } catch (error) {
-      if (error instanceof IntegrationError) throw error;
-      throw IntegrationError.fromTransport(error);
-    }
-  }
-
   async getClientJobsAndStatusAsync(
     input: GetClientJobsAndStatusInput = {},
     options?: { signal?: AbortSignal },
   ): Promise<DownloadClientJobsAndStatus> {
     const limit = input.limit ?? 50;
 
-    const params: Record<string, string | number> = { limit };
+    const params: Record<string, number | string> = { limit };
     // qBittorrent's `category` param is a filter: passing an empty string
     // (`category=`) restricts results to torrents WITHOUT a category, not "all".
     // Omit it entirely to fetch every torrent.
@@ -123,27 +28,30 @@ export class QbittorrentIntegration
       params.category = input.category;
     }
 
-    const torrents = (await this.qbRequest('/api/v2/torrents/info', params, {
-      signal: options?.signal,
-    }).catch((error) => {
+    const torrents = await this.qbRequest<QBittorrentTorrent[]>(
+      '/api/v2/torrents/info',
+      params,
+      { signal: options?.signal },
+    ).catch((error: unknown) => {
       // If auth failed during request, clear cookie and retry once
       if (
         error instanceof IntegrationError &&
         error.reason === 'unauthorized'
       ) {
         this.authCookie = null;
-        return this.qbRequest('/api/v2/torrents/info', params, {
-          signal: options?.signal,
-        });
+        return this.qbRequest<QBittorrentTorrent[]>(
+          '/api/v2/torrents/info',
+          params,
+          {
+            signal: options?.signal,
+          },
+        );
       }
       throw error;
-    })) as Awaited<ReturnType<typeof this.qbRequest<any>>>;
+    });
 
     const rates = torrents.reduce(
-      (
-        acc: { down: number; up: number },
-        { dlspeed, upspeed }: QBittorrentTorrent,
-      ) => ({
+      (acc, { dlspeed, upspeed }) => ({
         down: acc.down + (dlspeed ?? 0),
         up: acc.up + (upspeed ?? 0),
       }),
@@ -151,8 +59,7 @@ export class QbittorrentIntegration
     );
 
     const paused = torrents.every(
-      ({ state }: { state: string }) =>
-        this.mapTorrentState(state) === 'paused',
+      ({ state }) => this.mapTorrentState(state) === 'paused',
     );
 
     const status: DownloadClientStatus = {
@@ -163,7 +70,7 @@ export class QbittorrentIntegration
     };
 
     const items: DownloadClientItem[] = torrents.map(
-      (torrent: QBittorrentTorrent): DownloadClientItem => {
+      (torrent): DownloadClientItem => {
         const state = this.mapTorrentState(torrent.state);
         const progress = torrent.progress ?? 0;
 
@@ -245,6 +152,101 @@ export class QbittorrentIntegration
       { hashes: item.id, deleteFiles: fromDisk ? 'true' : 'false' },
       { method: 'POST', signal: options?.signal },
     );
+  }
+
+  /**
+   * Authenticate against qBittorrent WebUI API.
+   * Uses username/password form login to obtain a session cookie (SID).
+   * qBittorrent does not support API key auth in this integration —
+   * only username/password form login (per decision #10 in docs/decisions.md).
+   */
+  private async authenticateAsync(): Promise<void> {
+    if (this.authCookie) return;
+
+    const loginUrl = this.url('/api/v2/auth/login');
+    const body = new URLSearchParams({
+      username: this.getSecretValue('username'),
+      password: this.getSecretValue('password'),
+    });
+
+    try {
+      const res = await fetch(loginUrl, {
+        method: 'POST',
+        body: body.toString(),
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        signal: AbortSignal.timeout(this.timeoutMs),
+      });
+
+      if (!res.ok) {
+        throw IntegrationError.fromHttpResponse(res.status, res.statusText);
+      }
+
+      const text = await res.text();
+      if (text !== 'Ok.') {
+        throw new IntegrationError(
+          'unauthorized',
+          `qBittorrent auth failed: ${text}`,
+        );
+      }
+
+      // Parse the SID cookie from Set-Cookie header
+      const setCookie = res.headers.get('set-cookie');
+      if (setCookie) {
+        const sidMatch = setCookie.match(/SID=([^;]+)/);
+        if (sidMatch?.[1]) {
+          this.authCookie = `SID=${sidMatch[1]}`;
+        }
+      }
+    } catch (error) {
+      if (error instanceof IntegrationError) throw error;
+      throw IntegrationError.fromTransport(error);
+    }
+  }
+
+  /**
+   * Make an authenticated request to qBittorrent API.
+   * Injects Referer, Origin, and Cookie headers automatically.
+   */
+  private async qbRequest<T>(
+    path: `/${string}`,
+    params?: Record<string, boolean | number | string>,
+    options?: { signal?: AbortSignal; method?: string; body?: string },
+  ): Promise<T> {
+    await this.authenticateAsync();
+
+    const url = this.url(path, params);
+    const headers: Record<string, string> = {};
+
+    if (this.authCookie) {
+      headers['Cookie'] = this.authCookie;
+    }
+
+    try {
+      // Use Integration.fetchJson which now injects Referer/Origin headers
+      // We need to pass init with our custom headers for cookie auth
+      const res = await fetch(url, {
+        method: options?.method ?? 'GET',
+        body: options?.body,
+        headers,
+        signal: options?.signal,
+      });
+
+      if (!res.ok && res.status !== 304) {
+        throw IntegrationError.fromHttpResponse(res.status, res.statusText);
+      }
+
+      const contentLength = res.headers.get('content-length');
+      if (!contentLength || contentLength === '0') return undefined as T;
+
+      const contentType = res.headers.get('content-type') ?? '';
+      if (contentType.includes('application/json')) {
+        return (await res.json()) as T;
+      }
+      return (await res.text()) as unknown as T;
+    } catch (error) {
+      if (error instanceof IntegrationError) throw error;
+      throw IntegrationError.fromTransport(error);
+    }
   }
 
   private mapTorrentState(state: string): DownloadClientItem['state'] {

@@ -17,7 +17,7 @@ import {
   createSnapshotStoreDB,
   createScheduler,
 } from '@dashboard/tasks';
-import { IntegrationErrorReason } from '@dashboard/contracts';
+import type { IntegrationErrorReason } from '@dashboard/contracts';
 import { loadRuntimeConfig } from './bootstrap/runtime-config';
 import { createPurgeTask } from '@dashboard/tasks';
 import { classifyIntegrationError } from '@dashboard/integrations';

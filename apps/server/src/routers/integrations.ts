@@ -28,7 +28,7 @@ type IntegrationRow = NonNullable<
 function toIntegrationOutput(row: IntegrationRow): IntegrationOutput {
   return {
     ...row,
-    kind: row.kind as IntegrationKind,
+    kind: row.kind,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -114,10 +114,8 @@ export const integrationsRouter = createTRPCRouter({
     .output(integrationOutputSchema)
     .mutation(async ({ ctx, input }) => {
       const { upsertIntegration } = await import('@dashboard/db');
-      const result = await upsertIntegration(
-        ctx.db,
-        input as import('@dashboard/db').UpsertIntegrationInput,
-        (taskTypes) => assertKindSupportsPolicies(input, taskTypes),
+      const result = await upsertIntegration(ctx.db, input, (taskTypes) =>
+        assertKindSupportsPolicies(input, taskTypes),
       );
       await reconcilePersistedMutation(ctx);
       return toIntegrationOutput(result);

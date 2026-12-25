@@ -1,4 +1,8 @@
-import { PrometheusNormalized, MetricSeries, ServerMetrics } from './types';
+import type {
+  PrometheusNormalized,
+  MetricSeries,
+  ServerMetrics,
+} from './types';
 import {
   SYSTEM_MOUNTPOINTS,
   NON_SYSTEM_MOUNT_EXCLUDE,
@@ -33,6 +37,87 @@ export class PrometheusNormalizer {
     }
 
     return normalized;
+  }
+
+  /**
+   * Convert to ServerMetrics for UI consumption.
+   * Flattens the structure for easier display.
+   */
+  static toServerMetrics(normalized: PrometheusNormalized): ServerMetrics {
+    const server = normalized.server;
+
+    // Find metrics by name
+    const cpuUsage = normalized.metrics.find((m) => m.name === 'cpu_usage');
+    const cpuTemp = normalized.metrics.find(
+      (m) => m.name === 'cpu_temperature',
+    );
+    const memory = normalized.metrics.find((m) => m.name === 'memory');
+    const disks = normalized.metrics.filter((m) => m.name === 'disk');
+    const sensors = normalized.metrics.filter((m) => m.name === 'temperature');
+
+    // CPU
+    const usagePercent: number | null = cpuUsage?.values[0] ?? null;
+    const temperatureCelsius: number | null = cpuTemp?.values[0] ?? null;
+
+    // Memory
+    const totalBytes: number | null = memory?.values[0] ?? null;
+    const availableBytes: number | null = memory?.values[1] ?? null;
+    const memoryUsagePercent: number | null =
+      totalBytes !== null && availableBytes !== null && totalBytes > 0
+        ? ((totalBytes - availableBytes) / totalBytes) * 100
+        : null;
+
+    // Disks
+    const diskData = disks.map((d) => ({
+      mountpoint: d.labels.mountpoint || '',
+      totalBytes: d.values[0] ?? null,
+      availableBytes: d.values[1] ?? null,
+      usagePercent: d.values[2] ?? null,
+      readBytesPerSec: d.values[3] ?? null,
+      writeBytesPerSec: d.values[4] ?? null,
+      fstype: d.labels.fstype || '',
+      isSystemMount: d.isSystemMount ?? false,
+    }));
+
+    // Sensors
+    const sensorData = sensors.map((s) => ({
+      sensorId: s.labels.sensorId || '',
+      chip: s.labels.chip || '',
+      tempCelsius: s.values[0] ?? null,
+    }));
+
+    // Network - group by device label
+    const netMetrics = normalized.metrics.filter((m) => m.name === 'network');
+    const networkMap = new Map<
+      string,
+      { rxBytesPerSec: number | null; txBytesPerSec: number | null }
+    >();
+    for (const m of netMetrics) {
+      const device = m.labels.device || 'unknown';
+      const rx = m.values[0] ?? null;
+      const tx = m.values[1] ?? null;
+      networkMap.set(device, { rxBytesPerSec: rx, txBytesPerSec: tx });
+    }
+    const network = Array.from(networkMap.entries()).map(([device, v]) => ({
+      device,
+      ...v,
+    }));
+
+    return {
+      server,
+      cpu: {
+        usagePercent,
+        temperatureCelsius,
+      },
+      memory: {
+        totalBytes,
+        availableBytes,
+        usagePercent: memoryUsagePercent,
+      },
+      disks: diskData,
+      network,
+      sensors: sensorData,
+    };
   }
 
   /**
@@ -146,10 +231,10 @@ export class PrometheusNormalizer {
 
     const data = response as {
       data?: {
-        result?: Array<{
+        result?: {
           metric: Record<string, string>;
           value: [number, string];
-        }>;
+        }[];
       };
     };
     const results = data.data?.result;
@@ -209,52 +294,52 @@ export class PrometheusNormalizer {
     queryResults: Map<string, unknown>,
     instance: string,
   ): MetricSeries[] {
-    type DiskData = {
+    interface DiskData {
       size?: number;
       avail?: number;
       read?: number;
       write?: number;
       labels: Record<string, string>;
       timestamp: number;
-    };
+    }
 
     const sizeResponse = queryResults.get('diskSize') as
       | {
           data?: {
-            result?: Array<{
+            result?: {
               metric: Record<string, string>;
               value: [number, string];
-            }>;
+            }[];
           };
         }
       | undefined;
     const availResponse = queryResults.get('diskAvail') as
       | {
           data?: {
-            result?: Array<{
+            result?: {
               metric: Record<string, string>;
               value: [number, string];
-            }>;
+            }[];
           };
         }
       | undefined;
     const readResponse = queryResults.get('diskRead') as
       | {
           data?: {
-            result?: Array<{
+            result?: {
               metric: Record<string, string>;
               value: [number, string];
-            }>;
+            }[];
           };
         }
       | undefined;
     const writeResponse = queryResults.get('diskWrite') as
       | {
           data?: {
-            result?: Array<{
+            result?: {
               metric: Record<string, string>;
               value: [number, string];
-            }>;
+            }[];
           };
         }
       | undefined;
@@ -390,10 +475,10 @@ export class PrometheusNormalizer {
     const tempResponse = queryResults.get('cpuTemperature') as
       | {
           data?: {
-            result?: Array<{
+            result?: {
               metric: Record<string, string>;
               value: [number, string];
-            }>;
+            }[];
           };
         }
       | undefined;
@@ -421,86 +506,5 @@ export class PrometheusNormalizer {
     }
 
     return metrics;
-  }
-
-  /**
-   * Convert to ServerMetrics for UI consumption.
-   * Flattens the structure for easier display.
-   */
-  static toServerMetrics(normalized: PrometheusNormalized): ServerMetrics {
-    const server = normalized.server;
-
-    // Find metrics by name
-    const cpuUsage = normalized.metrics.find((m) => m.name === 'cpu_usage');
-    const cpuTemp = normalized.metrics.find(
-      (m) => m.name === 'cpu_temperature',
-    );
-    const memory = normalized.metrics.find((m) => m.name === 'memory');
-    const disks = normalized.metrics.filter((m) => m.name === 'disk');
-    const sensors = normalized.metrics.filter((m) => m.name === 'temperature');
-
-    // CPU
-    const usagePercent: number | null = cpuUsage?.values[0] ?? null;
-    const temperatureCelsius: number | null = cpuTemp?.values[0] ?? null;
-
-    // Memory
-    const totalBytes: number | null = memory?.values[0] ?? null;
-    const availableBytes: number | null = memory?.values[1] ?? null;
-    const memoryUsagePercent: number | null =
-      totalBytes !== null && availableBytes !== null && totalBytes > 0
-        ? ((totalBytes - availableBytes) / totalBytes) * 100
-        : null;
-
-    // Disks
-    const diskData = disks.map((d) => ({
-      mountpoint: d.labels.mountpoint || '',
-      totalBytes: d.values[0] ?? null,
-      availableBytes: d.values[1] ?? null,
-      usagePercent: d.values[2] ?? null,
-      readBytesPerSec: d.values[3] ?? null,
-      writeBytesPerSec: d.values[4] ?? null,
-      fstype: d.labels.fstype || '',
-      isSystemMount: d.isSystemMount ?? false,
-    }));
-
-    // Sensors
-    const sensorData = sensors.map((s) => ({
-      sensorId: s.labels.sensorId || '',
-      chip: s.labels.chip || '',
-      tempCelsius: s.values[0] ?? null,
-    }));
-
-    // Network - group by device label
-    const netMetrics = normalized.metrics.filter((m) => m.name === 'network');
-    const networkMap = new Map<
-      string,
-      { rxBytesPerSec: number | null; txBytesPerSec: number | null }
-    >();
-    for (const m of netMetrics) {
-      const device = m.labels.device || 'unknown';
-      const rx = m.values[0] ?? null;
-      const tx = m.values[1] ?? null;
-      networkMap.set(device, { rxBytesPerSec: rx, txBytesPerSec: tx });
-    }
-    const network = Array.from(networkMap.entries()).map(([device, v]) => ({
-      device,
-      ...v,
-    }));
-
-    return {
-      server,
-      cpu: {
-        usagePercent,
-        temperatureCelsius,
-      },
-      memory: {
-        totalBytes,
-        availableBytes,
-        usagePercent: memoryUsagePercent,
-      },
-      disks: diskData,
-      network,
-      sensors: sensorData,
-    };
   }
 }

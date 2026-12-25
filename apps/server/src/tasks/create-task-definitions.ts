@@ -1,5 +1,6 @@
-import { TaskDefinition, type TaskPolicy } from '@dashboard/tasks';
-import { RegistryEntry } from '../bootstrap/integrations';
+import type { TaskDefinition } from '@dashboard/tasks';
+import { type TaskPolicy } from '@dashboard/tasks';
+import type { RegistryEntry } from '../bootstrap/integrations';
 import {
   supportsCalendar,
   supportsDocker,
@@ -8,7 +9,7 @@ import {
 import { calendarTask } from './calendar-task';
 import { dockerTask } from './docker-task';
 import { mediaReleasesTask } from './media-releases-task';
-import { TASK_ID_SUFFIX } from './task-ids';
+import type { TASK_ID_SUFFIX } from './task-ids';
 
 export function createTaskDefinitions(
   entries: RegistryEntry[],
@@ -60,9 +61,9 @@ function assertNoUnknownTasks(
   },
 ): void {
   const supported = new Set(built);
-  for (const key of Object.keys(configPolicies) as Array<
-    keyof typeof configPolicies
-  >) {
+  for (const key of Object.keys(
+    configPolicies,
+  ) as (keyof typeof configPolicies)[]) {
     if (configPolicies[key] != null && !supported.has(key)) {
       throw new Error(
         `Integration ${row.id} (${row.kind}) has a policy for "${key}" ` +

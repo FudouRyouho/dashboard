@@ -75,9 +75,7 @@ export const downloadsRouter = createTRPCRouter({
         });
 
       return results
-        .filter(
-          (r): r is PromiseFulfilledResult<any> => r.status === 'fulfilled',
-        )
+        .filter((r) => r.status === 'fulfilled')
         .map((r) => r.value);
     }),
 

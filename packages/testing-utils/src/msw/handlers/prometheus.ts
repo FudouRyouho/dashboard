@@ -5,8 +5,8 @@ interface PrometheusHandlerConfig {
   url: string;
   port: number;
   responses?: {
-    query?: 'success' | 'error_401' | 'error_500' | 'malformed' | 'empty';
-    labelValues?: 'success' | 'error_500' | 'empty';
+    query?: 'empty' | 'error_401' | 'error_500' | 'malformed' | 'success';
+    labelValues?: 'empty' | 'error_500' | 'success';
   };
 }
 

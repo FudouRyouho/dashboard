@@ -103,6 +103,7 @@ export async function getIntegrationByKindAndName(
  * changes its kind; throwing leaves the database untouched.
  * @returns Stored integration instance
  */
+// eslint-disable-next-line @typescript-eslint/require-await -- async turns a throw into a rejection
 export async function upsertIntegration(
   db: DB,
   input: UpsertIntegrationInput,

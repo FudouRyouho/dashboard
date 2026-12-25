@@ -1,5 +1,5 @@
-import { Integration } from '../base/integration';
-import {
+import { Integration, type IntegrationInput } from '../base/integration';
+import type {
   IDockerIntegration,
   DockerDashboardStats,
   DockerContainer,
@@ -7,23 +7,25 @@ import {
   DockerContainerStats,
   DockerContainerLogOptions,
 } from '../base/docker';
-import { z } from 'zod';
-import {
+import type { z } from 'zod';
+import type {
   dockerContainerSchema,
   dockerVolumesResponseSchema,
   dockerNetworkSchema,
 } from './schemas/docker-dashboard';
 
+/** Fields of `/images/json` that the dashboard adds up. */
+interface DockerImage {
+  Size?: number;
+  SharedSize?: number;
+}
+
 export class DockerIntegration
   extends Integration
   implements IDockerIntegration
 {
-  constructor(integration: import('../base/integration').IntegrationInput) {
+  constructor(integration: IntegrationInput) {
     super(integration);
-  }
-
-  private async fetchDocker<T>(path: string, init?: RequestInit): Promise<T> {
-    return this.fetchJson(`${this.baseUrl}${path}`, init);
   }
 
   async getDashboardStatsAsync(options?: {
@@ -35,7 +37,7 @@ export class DockerIntegration
           '/containers/json?all=true',
           { signal: options?.signal },
         ),
-        this.fetchDocker<unknown[]>('/images/json', {
+        this.fetchDocker<DockerImage[]>('/images/json', {
           signal: options?.signal,
         }),
         this.fetchDocker<z.infer<typeof dockerNetworkSchema>[]>('/networks', {
@@ -62,7 +64,7 @@ export class DockerIntegration
         this.log('Docker fetch failed', { err: reason });
       }
       // Throw the first rejection so the scheduler sees the failure and can classify it
-      throw rejections[0];
+      throw rejections[0] as Error;
     }
 
     // All fulfilled - safe to access .value
@@ -80,7 +82,7 @@ export class DockerIntegration
     let healthy = 0;
     let unhealthy = 0;
     for (const c of containers) {
-      const state = (c as any).State as
+      const state = c.State as unknown as
         { Status?: string; Running?: boolean } | undefined;
       const status = state?.Status ?? c.State;
       const isRunning =
@@ -102,7 +104,7 @@ export class DockerIntegration
     }
 
     let totalImageSize = 0;
-    for (const img of images as any[]) {
+    for (const img of images) {
       if (img.Size) totalImageSize += img.Size;
       if (img.SharedSize && img.SharedSize > 0)
         totalImageSize += img.SharedSize;
@@ -188,6 +190,20 @@ export class DockerIntegration
     return this.parseDockerLogStream(raw);
   }
 
+  async getContainerStatsAsync(id: string): Promise<DockerContainerStats> {
+    return this.fetchDocker<DockerContainerStats>(
+      `/containers/${id}/stats?stream=false`,
+    );
+  }
+
+  async getSystemStatsAsync(): Promise<DockerSystemStats> {
+    return this.fetchDocker<DockerSystemStats>('/info');
+  }
+
+  private async fetchDocker<T>(path: string, init?: RequestInit): Promise<T> {
+    return this.fetchJson(`${this.baseUrl}${path}`, init);
+  }
+
   private parseDockerLogStream(buffer: Uint8Array): string[] {
     const lines: string[] = [];
     let offset = 0;
@@ -207,15 +223,5 @@ export class DockerIntegration
       offset += size;
     }
     return lines;
-  }
-
-  async getContainerStatsAsync(id: string): Promise<DockerContainerStats> {
-    return this.fetchDocker<DockerContainerStats>(
-      `/containers/${id}/stats?stream=false`,
-    );
-  }
-
-  async getSystemStatsAsync(): Promise<DockerSystemStats> {
-    return this.fetchDocker<DockerSystemStats>('/info');
   }
 }

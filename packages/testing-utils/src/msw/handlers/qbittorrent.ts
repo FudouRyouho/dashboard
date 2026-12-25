@@ -9,8 +9,8 @@ interface QBittorrentHandlerConfig {
   username?: string;
   password?: string;
   responses?: {
-    torrents?: 'success' | 'error_401' | 'error_500' | 'malformed' | 'empty';
-    appVersion?: 'success' | 'error_401' | 'error_500';
+    torrents?: 'empty' | 'error_401' | 'error_500' | 'malformed' | 'success';
+    appVersion?: 'error_401' | 'error_500' | 'success';
   };
 }
 

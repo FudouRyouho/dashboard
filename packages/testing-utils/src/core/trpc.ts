@@ -24,7 +24,7 @@ export interface MockRunLog {
     taskId: string;
     startedAt: Date;
     durationMs: number;
-    outcome: 'success' | 'failure' | 'aborted';
+    outcome: 'aborted' | 'failure' | 'success';
     cause?: string;
     detail?: unknown;
   }) => void;
@@ -33,30 +33,30 @@ export interface MockRunLog {
         taskId: string;
         startedAt: Date;
         durationMs: number;
-        outcome: 'success' | 'failure' | 'aborted';
+        outcome: 'aborted' | 'failure' | 'success';
         cause?: string;
         detail?: unknown;
       }
     | undefined;
-  forTask: (taskId: string) => Array<{
+  forTask: (taskId: string) => {
     taskId: string;
     startedAt: Date;
     durationMs: number;
-    outcome: 'success' | 'failure' | 'aborted';
+    outcome: 'aborted' | 'failure' | 'success';
     cause?: string;
     detail?: unknown;
-  }>;
+  }[];
   list: (
     taskId: string,
     range: { from: Date; to: Date },
-  ) => Array<{
+  ) => {
     taskId: string;
     startedAt: Date;
     durationMs: number;
-    outcome: 'success' | 'failure' | 'aborted';
+    outcome: 'aborted' | 'failure' | 'success';
     cause?: string;
     detail?: unknown;
-  }>;
+  }[];
 }
 
 export interface TestTRPCContext {

@@ -1,7 +1,7 @@
-import { Integration, IntegrationInput } from '@dashboard/integrations';
+import type { Integration, IntegrationInput } from '@dashboard/integrations';
 import type { IntegrationInstanceRow } from '@dashboard/db';
 import { getAllIntegrationFactories } from '@dashboard/integrations';
-import { type IntegrationKind, secretRequirements } from '@dashboard/contracts';
+import { secretRequirements } from '@dashboard/contracts';
 
 export interface RegistryEntry {
   integration: Integration;
@@ -13,7 +13,7 @@ export interface RegistryEntry {
  * Throws a clear error listing the missing required secret kinds.
  */
 function validateRequiredSecrets(row: IntegrationInstanceRow): void {
-  const required = secretRequirements[row.kind as IntegrationKind] ?? [];
+  const required = secretRequirements[row.kind] ?? [];
   const present = new Set<string>();
   if (row.apiKey) present.add('apiKey');
   if (row.username) present.add('username');
@@ -47,7 +47,7 @@ const toInput = (
     secrets.push({ kind: 'password', value: row.password });
   }
   return {
-    kind: row.kind as IntegrationKind,
+    kind: row.kind,
     id: row.id,
     name: row.name,
     url: row.url,
@@ -69,7 +69,7 @@ export const createIntegrationRegistry = (
   const factoryByKind = new Map(factories.map((f) => [f.metadata.kind, f]));
 
   for (const integration of integrations) {
-    const factory = factoryByKind.get(integration.kind as IntegrationKind);
+    const factory = factoryByKind.get(integration.kind);
 
     if (!factory) {
       continue;

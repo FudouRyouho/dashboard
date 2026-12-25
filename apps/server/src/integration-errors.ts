@@ -4,7 +4,7 @@ import type { IntegrationErrorReason } from '@dashboard/contracts';
 
 const trpcCodeByReason: Record<
   IntegrationErrorReason,
-  'UNAUTHORIZED' | 'FORBIDDEN' | 'TIMEOUT' | 'INTERNAL_SERVER_ERROR'
+  'FORBIDDEN' | 'INTERNAL_SERVER_ERROR' | 'TIMEOUT' | 'UNAUTHORIZED'
 > = {
   unauthorized: 'UNAUTHORIZED',
   forbidden: 'FORBIDDEN',
@@ -20,7 +20,7 @@ export function toIntegrationTRPCError(
 ) {
   const classified = classifyIntegrationError(error);
   return new TRPCError({
-    code: trpcCodeByReason[classified.reason]!,
+    code: trpcCodeByReason[classified.reason],
     message: `${message}: ${classified.reason}`,
     cause: error,
   });

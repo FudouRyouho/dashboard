@@ -1,15 +1,12 @@
-import { createTRPCRouter, publicProcedure } from '../trpc';
+import { createTRPCRouter, publicProcedure, type TRPCContext } from '../trpc';
 import { z } from 'zod';
 import { toIntegrationTRPCError } from '../integration-errors';
 import {
   dockerContainerSchema,
   dockerContainersResultArraySchema,
 } from '@dashboard/contracts';
-import {
-  supportsDocker,
-  IDockerIntegration,
-  Integration,
-} from '@dashboard/integrations';
+import type { IDockerIntegration, Integration } from '@dashboard/integrations';
+import { supportsDocker } from '@dashboard/integrations';
 import type { DockerDashboardStats } from '@dashboard/contracts';
 import { dockerSnapshot } from '../tasks/task-ids';
 import { toStatus } from '../tasks/to-status';
@@ -36,7 +33,7 @@ function getDockerIntegration(
   if (!integration || !supportsDocker(integration)) {
     return null;
   }
-  return integration as IDockerIntegration;
+  return integration;
 }
 
 /**
@@ -47,7 +44,7 @@ async function executeDockerOperation(
   manager: IDockerIntegration,
   operationName: string,
   operationFn: (manager: IDockerIntegration, id: string) => Promise<void>,
-  ctx: any,
+  ctx: Pick<TRPCContext, 'logger'>,
   input: { integrationId: string; ids: string[] },
 ): Promise<void> {
   const errors: Error[] = [];
@@ -96,9 +93,7 @@ export const dockerRouter = createTRPCRouter({
       );
 
       return results
-        .filter(
-          (r): r is PromiseFulfilledResult<any> => r.status === 'fulfilled',
-        )
+        .filter((r) => r.status === 'fulfilled')
         .map((r) => r.value);
     }),
 
@@ -149,8 +144,16 @@ export const dockerRouter = createTRPCRouter({
           'Docker operation failed',
         );
       }
-      const { integrationId, containerId, ...logOptions } = input;
-      return manager.getContainerLogsAsync(containerId, logOptions);
+      const { tail, stdout, stderr, since, until, timestamps, follow } = input;
+      return manager.getContainerLogsAsync(input.containerId, {
+        tail,
+        stdout,
+        stderr,
+        since,
+        until,
+        timestamps,
+        follow,
+      });
     }),
 
   // New: Get container stats

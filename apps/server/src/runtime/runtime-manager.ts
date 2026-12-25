@@ -5,7 +5,7 @@ import type { RuntimeConfig } from '../bootstrap/runtime-config';
 import { createTaskDefinitions } from '../tasks/create-task-definitions';
 
 export type RuntimeApplyError =
-  'load_failed' | 'prepare_failed' | 'drain_timeout' | 'apply_failed';
+  'apply_failed' | 'drain_timeout' | 'load_failed' | 'prepare_failed';
 
 /** Signals that reconciliation was rejected after shutdown began. */
 export class RuntimeManagerStoppingError extends Error {
@@ -27,7 +27,7 @@ export interface RuntimeStatus {
 export interface RuntimeRequestLease {
   readonly integrations: Integration[];
   /** Idempotent; after release the caller must not use the leased integrations. */
-  release(): void;
+  release: () => void;
 }
 
 export interface RuntimeManager {

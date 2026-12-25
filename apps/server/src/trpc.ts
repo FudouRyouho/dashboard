@@ -1,7 +1,7 @@
 import { initTRPC, TRPCError } from '@trpc/server';
 import type { Integration } from '@dashboard/integrations';
-import { RunLog, SnapshotStore } from '@dashboard/tasks';
-import { IntegrationErrorReason } from '@dashboard/contracts';
+import type { RunLog, SnapshotStore } from '@dashboard/tasks';
+import type { IntegrationErrorReason } from '@dashboard/contracts';
 import type { DB } from '@dashboard/db';
 import type { RuntimeManager } from './runtime/runtime-manager';
 

@@ -1,10 +1,11 @@
-import { Integration } from '../base/integration';
-import { PrometheusClient, FetchFn } from './client';
+import { Integration, type IntegrationInput } from '../base/integration';
+import type { FetchFn } from './client';
+import { PrometheusClient } from './client';
 import { PrometheusDiscovery } from './discovery';
 import { getAllQueries } from './promql-queries';
 import { PrometheusNormalizer } from './normalizer';
-import { PrometheusNormalized, ServerMetrics } from './types';
-import { ISystemHealthIntegration } from '../base/system-health';
+import type { PrometheusNormalized, ServerMetrics } from './types';
+import type { ISystemHealthIntegration } from '../base/system-health';
 
 /**
  * Prometheus Integration implementation.
@@ -19,7 +20,7 @@ export class PrometheusIntegration
   private readonly client: PrometheusClient;
   private readonly discovery: PrometheusDiscovery;
 
-  constructor(integration: import('../base/integration').IntegrationInput) {
+  constructor(integration: IntegrationInput) {
     super(integration);
 
     const hasAuth =

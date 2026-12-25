@@ -1,4 +1,4 @@
-import { Integration } from './integration';
+import type { Integration } from './integration';
 import type {
   DownloadClientItem,
   DownloadClientJobsAndStatus,

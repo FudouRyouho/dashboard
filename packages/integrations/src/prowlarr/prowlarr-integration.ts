@@ -1,9 +1,7 @@
 import { Integration } from '../base/integration';
 import { IntegrationError } from '../base/integration-error';
-import {
-  IIndexerManagerIntegration,
-  type Indexer,
-} from '../base/indexer-manager';
+import type { IIndexerManagerIntegration } from '../base/indexer-manager';
+import { type Indexer } from '../base/indexer-manager';
 import {
   indexerResponseSchema,
   indexerStatusResponseSchema,
@@ -20,12 +18,6 @@ export class ProwlarrIntegration
   extends Integration
   implements IIndexerManagerIntegration
 {
-  private getHeaders(): Record<string, string> {
-    return {
-      'X-Api-Key': this.getSecretValue('apiKey'),
-    };
-  }
-
   async getIndexersAsync(): Promise<Indexer[]> {
     // Fetch indexers config and status in parallel
     const [indexersResult, statusResult] = await Promise.allSettled([
@@ -91,6 +83,12 @@ export class ProwlarrIntegration
       if (error instanceof IntegrationError) throw error;
       throw IntegrationError.fromTransport(error);
     });
+  }
+
+  private getHeaders(): Record<string, string> {
+    return {
+      'X-Api-Key': this.getSecretValue('apiKey'),
+    };
   }
 }
 

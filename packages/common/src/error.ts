@@ -25,7 +25,8 @@ export const toError = (unknown: unknown): Error =>
             ? 'undefined'
             : typeof unknown === 'object'
               ? JSON.stringify(unknown)
-              : String(unknown),
+              : // eslint-disable-next-line @typescript-eslint/no-base-to-string -- objects are handled above
+                String(unknown),
       );
 
 /**

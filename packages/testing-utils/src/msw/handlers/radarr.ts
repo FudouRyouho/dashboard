@@ -8,8 +8,8 @@ interface RadarrHandlerConfig {
   port: number;
   apiKey?: string;
   responses?: {
-    movies?: 'success' | 'error_401' | 'error_500' | 'empty';
-    calendar?: 'success' | 'error_401' | 'error_500' | 'empty';
+    movies?: 'empty' | 'error_401' | 'error_500' | 'success';
+    calendar?: 'empty' | 'error_401' | 'error_500' | 'success';
   };
 }
 

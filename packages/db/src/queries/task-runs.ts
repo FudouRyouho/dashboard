@@ -2,7 +2,7 @@ import { eq, and, gte, lte, desc } from 'drizzle-orm';
 import type { DB } from '../connection';
 import { taskRuns } from '../schemas/tasks';
 
-export type TaskRunOutcome = 'success' | 'failure' | 'aborted';
+export type TaskRunOutcome = 'aborted' | 'failure' | 'success';
 
 export interface InsertTaskRunInput {
   taskId: string;

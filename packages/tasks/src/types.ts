@@ -17,7 +17,7 @@ export interface TaskRun<Cause extends string> {
   taskId: string;
   startedAt: Date;
   durationMs: number;
-  outcome: 'success' | 'failure' | 'aborted';
+  outcome: 'aborted' | 'failure' | 'success';
   cause?: Cause;
   detail?: unknown;
 }
@@ -44,7 +44,7 @@ export interface TaskDefinition<T = unknown> {
 }
 
 export type TaskPolicy = Partial<
-  Pick<TaskDefinition, 'everyMs' | 'runOnStart' | 'expectedDurationMs'>
+  Pick<TaskDefinition, 'everyMs' | 'expectedDurationMs' | 'runOnStart'>
 > & { failurePolicy?: Partial<FailurePolicy> };
 
 export const BASE_FAILURE_POLICY: FailurePolicy = {

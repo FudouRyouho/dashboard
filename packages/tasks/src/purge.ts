@@ -25,6 +25,7 @@ export function createPurgeTask({
     runOnStart: true,
     failurePolicy: { maxAttempts: 1, cooldownMs: 60_000 },
     expectedDurationMs: 5000,
+    // eslint-disable-next-line @typescript-eslint/require-await -- async turns a throw into a rejection
     async run() {
       const cutoff = new Date(Date.now() - cutoffMs);
       const runsResult = purgeTaskRunsOlderThan(db, cutoff);

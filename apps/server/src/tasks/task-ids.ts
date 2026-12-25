@@ -12,11 +12,11 @@ export const TASK_ID_SUFFIX = {
 } as const;
 
 // Helper type for calendar snapshot data (includes coverage info)
-export type CalendarSnapshotData = {
+export interface CalendarSnapshotData {
   data: CalendarEvent[];
   from: string;
   to: string;
-};
+}
 
 export const calendarSnapshot = (
   integrationId: string,

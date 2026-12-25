@@ -8,8 +8,8 @@ interface SonarrHandlerConfig {
   port: number;
   apiKey?: string;
   responses?: {
-    calendar?: 'success' | 'error_401' | 'error_500' | 'malformed' | 'empty';
-    series?: 'success' | 'error_401' | 'error_500' | 'empty';
+    calendar?: 'empty' | 'error_401' | 'error_500' | 'malformed' | 'success';
+    series?: 'empty' | 'error_401' | 'error_500' | 'success';
   };
 }
 

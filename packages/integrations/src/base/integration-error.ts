@@ -1,4 +1,4 @@
-import { IntegrationErrorReason } from '@dashboard/contracts';
+import type { IntegrationErrorReason } from '@dashboard/contracts';
 import { z } from 'zod';
 
 export class IntegrationError extends Error {

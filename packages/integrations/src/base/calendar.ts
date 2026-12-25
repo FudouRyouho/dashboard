@@ -1,5 +1,5 @@
-import { CalendarEvent } from '@dashboard/contracts';
-import { Integration } from './integration';
+import type { CalendarEvent } from '@dashboard/contracts';
+import type { Integration } from './integration';
 
 export interface ICalendarIntegration {
   getCalendarEventsAsync(
