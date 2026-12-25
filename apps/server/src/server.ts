@@ -28,6 +28,10 @@ const definitionsRoot = dirname(
 );
 const iconsDir = join(definitionsRoot, '..', 'icons');
 
+/**
+ * Closing the returned server finishes the requests in flight, stops the tasks
+ * and closes the database, in that order.
+ */
 export async function startServer(appConfig: Config) {
   const server = Fastify({
     logger: true,
@@ -121,7 +125,22 @@ export async function startServer(appConfig: Config) {
     } satisfies FastifyTRPCPluginOptions<AppRouter>['trpcOptions'],
   });
 
-  server.addHook('onClose', () => runtimeManager.stop());
+  // Closing only drops connections that are idle at that moment. Without this, one
+  // that is serving a request stays open afterwards until its keep-alive expires.
+  let closing = false;
+  server.addHook('preClose', (done) => {
+    closing = true;
+    done();
+  });
+  server.addHook('onSend', (_request, reply, payload, done) => {
+    if (closing) reply.header('connection', 'close');
+    done(null, payload);
+  });
+
+  server.addHook('onClose', async () => {
+    await runtimeManager.stop();
+    db.$client.close();
+  });
 
   await server.listen({
     host: appConfig.server.host,
@@ -131,4 +150,6 @@ export async function startServer(appConfig: Config) {
   console.log(
     `Server running at http://${appConfig.server.host}:${appConfig.server.port}`,
   );
+
+  return server;
 }
