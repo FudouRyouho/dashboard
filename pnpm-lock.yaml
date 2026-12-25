@@ -159,6 +159,12 @@ importers:
       '@dashboard/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@dashboard/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@dashboard/definitions':
+        specifier: workspace:*
+        version: link:../../packages/definitions
       '@dashboard/integrations':
         specifier: workspace:*
         version: link:../../packages/integrations
@@ -219,10 +225,17 @@ importers:
         specifier: 'catalog:'
         version: 5.9.3
 
-  packages/dashboard-core: {}
+  packages/dashboard-core:
+    dependencies:
+      '@dashboard/contracts':
+        specifier: workspace:*
+        version: link:../contracts
 
   packages/db:
     dependencies:
+      '@dashboard/contracts':
+        specifier: workspace:*
+        version: link:../contracts
       '@types/better-sqlite3':
         specifier: 'catalog:'
         version: 9.6.0
@@ -293,6 +306,12 @@ importers:
 
   packages/testing-utils:
     dependencies:
+      '@dashboard/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@dashboard/integrations':
+        specifier: workspace:*
+        version: link:../integrations
       vitest:
         specifier: '*'
         version: 5.0.1(@types/node@26.4.1)(@vitest/coverage-v8@5.0.1)(msw@2.15.0(@types/node@26.4.1)(typescript@5.9.3))(vite@7.3.6(@types/node@26.4.1)(lightningcss@1.33.0)(sugarss@5.0.1(postcss@8.5.26))(tsx@4.23.12)(yaml@2.9.1))
