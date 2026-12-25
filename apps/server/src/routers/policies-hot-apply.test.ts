@@ -442,9 +442,10 @@ describe('policy runtime hot-apply', () => {
       );
       const beforeStatus = manager.status;
       const method = operation === 'upsert' ? 'update' : 'delete';
-      vi.spyOn(db, method).mockImplementationOnce(() => {
-        throw new Error('database write failed');
-      });
+      db.$client.exec(
+        `CREATE TRIGGER fail_write BEFORE ${method} ON task_policies
+         BEGIN SELECT RAISE(ABORT, 'database write failed'); END`,
+      );
 
       const mutation =
         operation === 'upsert'

@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, test, expect, vi, afterEach } from 'vitest';
 import {
   createConnection,
   getAllIntegrations,
@@ -11,82 +11,6 @@ import { loadRuntimeConfig } from '../bootstrap/runtime-config';
 import { createRuntimeManager } from '../runtime/runtime-manager';
 import { integrationsRouter } from './integrations';
 import { createTestTRPCContext } from '@dashboard/testing-utils';
-let selectCallCount = 0;
-function createMockDb() {
-  const baseChain = {
-    from: vi.fn().mockReturnThis(),
-    orderBy: vi.fn().mockReturnThis(),
-    where: vi.fn().mockReturnThis(),
-    limit: vi.fn().mockReturnThis(),
-    // Make it thenable (like drizzle query builder)
-    then: vi.fn().mockImplementation((onFulfilled) => {
-      if (selectCallCount === 1) {
-        return onFulfilled([]);
-      }
-      return onFulfilled([
-        {
-          id: 'test-id',
-          kind: 'sonarr',
-          name: 'Test',
-          url: 'http://localhost',
-          apiKey: null,
-          username: null,
-          password: null,
-          port: null,
-          externalUrl: null,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        },
-      ]);
-    }),
-    get: vi.fn().mockResolvedValue(undefined),
-    run: vi.fn().mockResolvedValue({ changes: 1 }),
-  };
-  return {
-    select: vi.fn(() => {
-      selectCallCount++;
-      return baseChain;
-    }),
-    insert: vi.fn(() => ({
-      values: vi.fn().mockReturnValue({
-        returning: vi.fn().mockResolvedValue([
-          {
-            id: 'test-id',
-            kind: 'sonarr',
-            name: 'Test',
-            url: 'http://localhost',
-            apiKey: null,
-            username: null,
-            password: null,
-            port: null,
-            externalUrl: null,
-            createdAt: new Date(),
-            updatedAt: new Date(),
-          },
-        ]),
-      }),
-    })),
-    update: vi.fn(() => ({
-      set: vi.fn().mockReturnValue({
-        where: vi.fn().mockReturnValue({
-          run: vi.fn().mockResolvedValue({ changes: 1 }),
-        }),
-      }),
-    })),
-    delete: vi.fn(() => ({
-      where: vi.fn().mockReturnValue({
-        run: vi.fn().mockResolvedValue({ changes: 1 }),
-      }),
-    })),
-  };
-}
-
-function createMockCtx(integrations: any[]) {
-  return createTestTRPCContext({
-    integrations,
-    db: createMockDb() as any,
-  });
-}
 
 const migrationsFolder = fileURLToPath(
   new URL('../../../../packages/db/migrations', import.meta.url),
@@ -96,6 +20,15 @@ afterEach(async () => {
   for (const cleanup of cleanups.splice(0)) await cleanup();
   vi.restoreAllMocks();
 });
+
+async function createDbContext() {
+  const db = createConnection(':memory:');
+  cleanups.push(async () => {
+    db.$client.close();
+  });
+  await runMigrations(db, migrationsFolder);
+  return createTestTRPCContext({ db });
+}
 
 async function runtimeCaller() {
   const db = createConnection(':memory:');
@@ -309,9 +242,10 @@ describe('integration runtime hot-apply', () => {
       const before = await isolated.list();
       const status = manager.status;
       const method = operation === 'create' ? 'insert' : operation;
-      vi.spyOn(db, method).mockImplementationOnce(() => {
-        throw new Error('database write failed');
-      });
+      db.$client.exec(
+        `CREATE TRIGGER fail_write BEFORE ${method} ON integration_instances
+         BEGIN SELECT RAISE(ABORT, 'database write failed'); END`,
+      );
       const mutation =
         operation === 'delete'
           ? caller.delete({ id: sonarrInput.id })
@@ -392,13 +326,9 @@ describe('integration runtime hot-apply', () => {
 });
 
 describe('integrationsRouter', () => {
-  beforeEach(() => {
-    selectCallCount = 0;
-  });
-
   describe('list', () => {
     test('returns empty array when no integrations', async () => {
-      const ctx = createMockCtx([]);
+      const ctx = await createDbContext();
       const caller = integrationsRouter.createCaller(ctx);
       const result = await caller.list();
       expect(Array.isArray(result)).toBe(true);
@@ -407,7 +337,7 @@ describe('integrationsRouter', () => {
 
   describe('get', () => {
     test('returns null when integration not found', async () => {
-      const ctx = createMockCtx([]);
+      const ctx = await createDbContext();
       const caller = integrationsRouter.createCaller(ctx);
       const result = await caller.get({ id: 'test-id' });
       expect(result).toBeNull();
@@ -416,7 +346,7 @@ describe('integrationsRouter', () => {
 
   describe('upsert', () => {
     test('accepts sonarr integration', async () => {
-      const ctx = createMockCtx([]);
+      const ctx = await createDbContext();
       const caller = integrationsRouter.createCaller(ctx);
       const result = await caller.upsert({
         id: 'sonarr-1',
@@ -429,7 +359,7 @@ describe('integrationsRouter', () => {
     });
 
     test('accepts qbittorrent with username/password', async () => {
-      const ctx = createMockCtx([]);
+      const ctx = await createDbContext();
       const caller = integrationsRouter.createCaller(ctx);
       const result = await caller.upsert({
         id: 'qbittorrent-1',
@@ -443,7 +373,7 @@ describe('integrationsRouter', () => {
     });
 
     test('rejects qbittorrent with apiKey', async () => {
-      const ctx = createMockCtx([]);
+      const ctx = await createDbContext();
       const caller = integrationsRouter.createCaller(ctx);
       await expect(
         caller.upsert({
@@ -457,7 +387,7 @@ describe('integrationsRouter', () => {
     });
 
     test('rejects sonarr without apiKey', async () => {
-      const ctx = createMockCtx([]);
+      const ctx = await createDbContext();
       const caller = integrationsRouter.createCaller(ctx);
       await expect(
         caller.upsert({
@@ -470,7 +400,7 @@ describe('integrationsRouter', () => {
     });
 
     test('rejects radarr without apiKey', async () => {
-      const ctx = createMockCtx([]);
+      const ctx = await createDbContext();
       const caller = integrationsRouter.createCaller(ctx);
       await expect(
         caller.upsert({
@@ -483,7 +413,7 @@ describe('integrationsRouter', () => {
     });
 
     test('rejects jellyfin without apiKey', async () => {
-      const ctx = createMockCtx([]);
+      const ctx = await createDbContext();
       const caller = integrationsRouter.createCaller(ctx);
       await expect(
         caller.upsert({
@@ -496,7 +426,7 @@ describe('integrationsRouter', () => {
     });
 
     test('accepts docker without secrets', async () => {
-      const ctx = createMockCtx([]);
+      const ctx = await createDbContext();
       const caller = integrationsRouter.createCaller(ctx);
       const result = await caller.upsert({
         id: 'docker-1',
@@ -508,7 +438,7 @@ describe('integrationsRouter', () => {
     });
 
     test('accepts prometheus without secrets', async () => {
-      const ctx = createMockCtx([]);
+      const ctx = await createDbContext();
       const caller = integrationsRouter.createCaller(ctx);
       const result = await caller.upsert({
         id: 'prometheus-1',
@@ -520,7 +450,7 @@ describe('integrationsRouter', () => {
     });
 
     test('rejects docker with apiKey', async () => {
-      const ctx = createMockCtx([]);
+      const ctx = await createDbContext();
       const caller = integrationsRouter.createCaller(ctx);
       await expect(
         caller.upsert({
@@ -534,7 +464,7 @@ describe('integrationsRouter', () => {
     });
 
     test('rejects prometheus with apiKey', async () => {
-      const ctx = createMockCtx([]);
+      const ctx = await createDbContext();
       const caller = integrationsRouter.createCaller(ctx);
       await expect(
         caller.upsert({
@@ -550,7 +480,7 @@ describe('integrationsRouter', () => {
 
   describe('delete', () => {
     test('deletes integration by id', async () => {
-      const ctx = createMockCtx([]);
+      const ctx = await createDbContext();
       const caller = integrationsRouter.createCaller(ctx);
       await expect(caller.delete({ id: 'test-id' })).resolves.toBeUndefined();
     });
@@ -558,7 +488,7 @@ describe('integrationsRouter', () => {
 
   describe('Edge cases (QA validation)', () => {
     test('rejects docker upsert with username field (strict schema)', async () => {
-      const ctx = createMockCtx([]);
+      const ctx = await createDbContext();
       const caller = integrationsRouter.createCaller(ctx);
       await expect(
         caller.upsert({
@@ -572,7 +502,7 @@ describe('integrationsRouter', () => {
     });
 
     test('rejects prometheus upsert with password field (strict schema)', async () => {
-      const ctx = createMockCtx([]);
+      const ctx = await createDbContext();
       const caller = integrationsRouter.createCaller(ctx);
       await expect(
         caller.upsert({

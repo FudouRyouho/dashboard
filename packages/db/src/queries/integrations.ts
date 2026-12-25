@@ -1,5 +1,7 @@
 import type { DB } from '../connection';
 import { integrationInstances } from '../schemas/integrations';
+import { taskPolicies } from '../schemas/tasks';
+import type { TaskType } from './task-policies';
 import { eq, desc, and } from 'drizzle-orm';
 import { type IntegrationKind } from '@dashboard/contracts';
 
@@ -96,58 +98,58 @@ export async function getIntegrationByKindAndName(
 }
 
 /**
- * Insert or update an integration instance
- * @param db Database connection
- * @param input Integration data
- * @returns Updated integration instance
+ * Insert or update an integration instance in one write transaction.
+ * @param assertKindChange Runs before the write, only when an existing instance
+ * changes its kind; throwing leaves the database untouched.
+ * @returns Stored integration instance
  */
 export async function upsertIntegration(
   db: DB,
   input: UpsertIntegrationInput,
+  assertKindChange?: (policyTaskTypes: TaskType[]) => void,
 ): Promise<IntegrationInstanceRow> {
   const now = new Date();
-  const existing = await getIntegrationById(db, input.id);
+  const values = {
+    kind: input.kind,
+    name: input.name,
+    url: input.url,
+    externalUrl: input.externalUrl ?? null,
+    apiKey: input.apiKey,
+    username: input.username ?? null,
+    password: input.password ?? null,
+    port: input.port ?? null,
+    updatedAt: now,
+  };
 
-  if (existing) {
-    const updateQuery = db
-      .update(integrationInstances)
-      .set({
-        kind: input.kind,
-        name: input.name,
-        url: input.url,
-        externalUrl: input.externalUrl ?? null,
-        apiKey: input.apiKey,
-        username: input.username ?? null,
-        password: input.password ?? null,
-        port: input.port ?? null,
-        updatedAt: now,
-      })
-      .where(eq(integrationInstances.id, input.id));
-    await updateQuery;
-  } else {
-    await db.insert(integrationInstances).values({
-      id: input.id,
-      kind: input.kind,
-      name: input.name,
-      url: input.url,
-      externalUrl: input.externalUrl ?? null,
-      apiKey: input.apiKey,
-      username: input.username ?? null,
-      password: input.password ?? null,
-      port: input.port ?? null,
-      createdAt: now,
-      updatedAt: now,
-    });
-  }
+  // Immediate: take the write lock before reading what the write depends on.
+  return db.transaction(
+    (tx) => {
+      const byId = eq(integrationInstances.id, input.id);
+      const existing = tx.select().from(integrationInstances).where(byId).get();
 
-  const results = await db
-    .select()
-    .from(integrationInstances)
-    .where(eq(integrationInstances.id, input.id))
-    .limit(1);
-  if (!results[0])
-    throw new Error(`Failed to retrieve integration: ${input.id}`);
-  return { ...results[0], kind: results[0].kind as IntegrationKind };
+      if (existing) {
+        if (assertKindChange && existing.kind !== input.kind) {
+          const policies = tx
+            .select({ taskType: taskPolicies.taskType })
+            .from(taskPolicies)
+            .where(eq(taskPolicies.integrationId, input.id))
+            .all();
+          assertKindChange(policies.map((policy) => policy.taskType));
+        }
+        tx.update(integrationInstances).set(values).where(byId).run();
+      } else {
+        tx.insert(integrationInstances)
+          .values({ id: input.id, ...values, createdAt: now })
+          .run();
+      }
+
+      const stored = tx.select().from(integrationInstances).where(byId).get();
+      if (!stored)
+        throw new Error(`Failed to retrieve integration: ${input.id}`);
+      return toIntegrationRow(stored);
+    },
+    { behavior: 'immediate' },
+  );
 }
 
 /**

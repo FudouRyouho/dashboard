@@ -62,6 +62,8 @@ Fuentes: [enrutador de descargas](../apps/server/src/routers/downloads.ts), [enr
 
 El enrutador `integrations` gestiona la configuración de proveedores, no una capacidad de negocio. `upsertIntegrationInputSchema` es una unión discriminada estricta por `kind`: `sonarr`, `radarr`, `jellyfin`, `qbittorrent`, `docker`, `prometheus` y `prowlarr`.
 
+Cambiar el `kind` de una integración se rechaza con `CONFLICT` si alguna de sus políticas de tareas queda sin soporte. Las políticas no se borran ni se adaptan automáticamente: hay que eliminarlas antes. Esta validación y la de `policies.upsert` se ejecutan en la misma transacción que la escritura, que termina antes de reconciliar el runtime.
+
 Es necesario conocer el proveedor para validar sus credenciales obligatorias y su puerto predeterminado. Fuente: [contratos de integración](../packages/contracts/src/integrations.ts).
 
 ## 6. Lecturas de datos: instantáneas persistidas y consultas directas
