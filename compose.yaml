@@ -15,6 +15,7 @@ services:
       - '127.0.0.1:${DASHBOARD_PORT:-3050}:3050'
     networks:
       - api
+      - docker
     volumes:
       - data:/data
     healthcheck:
@@ -31,9 +32,41 @@ services:
       retries: 3
       start_period: 30s
 
+  # Optional: COMPOSE_PROFILES=docker starts it, so the server can read Docker.
+  docker-proxy:
+    build: ./docker/proxy
+    image: ${DASHBOARD_DOCKER_PROXY_IMAGE:-dashboard-docker-proxy}
+    profiles:
+      - docker
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    cap_add:
+      # nginx sets the groups of its worker, even when it stays as root.
+      - SETGID
+      - SETUID
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - docker
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:2375/info']
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
 networks:
   # The API has no authentication: only containers that need it may join.
   api:
+  # Only the server and the Docker proxy, without access to the outside.
+  docker:
+    internal: true
 
 volumes:
   data:
