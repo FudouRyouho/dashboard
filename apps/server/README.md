@@ -14,11 +14,17 @@ Necesita `apps/server/.env` (copiar de `.env.example`):
 | `DASHBOARD_DB_PATH`     | ruta de la base de datos SQLite       |
 
     pnpm --filter @dashboard/server dev     # tsx watch
+    pnpm --filter @dashboard/server start   # tsx, sin recarga
     pnpm --filter @dashboard/server smoke   # smoke test del contrato
+
+En el servidor se ejecuta en Docker: véase la [guía de despliegue](../../docs/deployment.md).
+
+## Cierre
+
+Con `SIGTERM` o `SIGINT` el servidor deja de aceptar conexiones, termina las peticiones en curso, detiene las tareas y cierra la base de datos. Sale con código `0`, o con `1` si el cierre falla o tarda más de 10 segundos.
 
 ## Endpoints
 
-- `GET /health` — Fastify plano, sin tRPC
 - `/trpc/*` — router tRPC:
   - `health` — query sin input, returns `{ status: 'ok' }`
   - `calendar.getEvents` — query, input `{ start: date, end: date }`, returns events in range

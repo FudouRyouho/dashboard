@@ -1,0 +1,12 @@
+# Only what the server image needs; everything else, .env files included, stays out.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!apps/server
+!packages
+**/node_modules
+**/data
+**/.env*
+**/*.sqlite*
+**/*.test.*

@@ -177,9 +177,15 @@ importers:
       '@trpc/server':
         specifier: 'catalog:'
         version: 11.18.0(typescript@5.9.3)
+      dotenv:
+        specifier: 'catalog:'
+        version: 17.4.2
       fastify:
         specifier: 'catalog:'
         version: 5.11.3
+      tsx:
+        specifier: 'catalog:'
+        version: 4.23.12
       zod:
         specifier: 'catalog:'
         version: 3.25.76
@@ -193,12 +199,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 24.13.3
-      dotenv:
-        specifier: 'catalog:'
-        version: 17.4.2
-      tsx:
-        specifier: 'catalog:'
-        version: 4.23.12
       typescript:
         specifier: 'catalog:'
         version: 5.9.3

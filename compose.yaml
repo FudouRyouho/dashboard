@@ -1,0 +1,33 @@
+name: dashboard
+
+services:
+  server:
+    build:
+      context: .
+      target: server
+    image: ${DASHBOARD_IMAGE:-dashboard-server}
+    init: true
+    restart: unless-stopped
+    # Longer than the 10 s the server gives itself to close.
+    stop_grace_period: 15s
+    ports:
+      # Without the address, Docker would publish the port to the whole network.
+      - '127.0.0.1:${DASHBOARD_PORT:-3050}:3050'
+    volumes:
+      - data:/data
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        # A block, because YAML reads the ": " of the expression as a mapping.
+        - >-
+          fetch('http://127.0.0.1:3050/trpc/health')
+          .then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+volumes:
+  data:

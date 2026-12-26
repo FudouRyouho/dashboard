@@ -19,15 +19,15 @@
     "@dashboard/tasks": "workspace:*",
     "@fastify/static": "^10.1.3",
     "@trpc/server": "catalog:",
+    "dotenv": "catalog:",
     "fastify": "catalog:",
+    "tsx": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
     "@dashboard/testing-utils": "workspace:*",
     "@trpc/client": "catalog:",
     "@types/node": "catalog:",
-    "dotenv": "catalog:",
-    "tsx": "catalog:",
     "typescript": "catalog:"
   }
 }
