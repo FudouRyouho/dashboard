@@ -38,6 +38,18 @@ While the server answers on the host, this request from another machine on the n
 curl --max-time 5 http://<host address>:3050/trpc/health
 ```
 
+## Read Docker
+
+The Docker integration needs the Docker API. Do not expose that API on the network: whoever reaches it controls the host. The optional `docker-proxy` service reads the local socket instead and forwards only what the dashboard reads: the lists of containers, images, networks and volumes, the logs and statistics of a container, and the system information.
+
+1. Put `COMPOSE_PROFILES=docker` in the `.env` file next to `compose.yaml`.
+2. Run `docker compose up --detach --build --wait`.
+3. Add a Docker integration with the URL `http://docker-proxy:2375`.
+
+Starting, stopping, restarting and removing containers is refused with a `forbidden` error. [Decision 13](decisions.md#13-docker-proxy) explains the limits.
+
+To disable it, run `docker compose rm --stop --force docker-proxy` and then remove the line from `.env`.
+
 ## Update
 
 [Back up](#back-up) first: a new version can migrate the database, and an older version may not read the result.
@@ -86,7 +98,7 @@ docker compose up --detach --wait
 
 ## Check the image
 
-[`scripts/check-container.sh`](../scripts/check-container.sh) builds the image and checks startup, permissions, network isolation, shutdown and persistence. CI runs it on every pull request. It uses its own project, image tag, volume and port, so it does not touch a running installation.
+[`scripts/check-container.sh`](../scripts/check-container.sh) builds the image and checks startup, permissions, network isolation, the Docker proxy, shutdown and persistence. CI runs it on every pull request. It uses its own project, image tags, volume and port, so it does not touch a running installation.
 
 ## Adding a web client
 

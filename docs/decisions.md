@@ -195,6 +195,37 @@ El cifrado de las credenciales se revisa si la clave puede guardarse fuera del d
 
 Fuentes: [configuración de Compose](../compose.yaml), [apertura de la base de datos](../packages/db/src/bootstrap.ts), [comprobación del contenedor](../scripts/check-container.sh), [guía de despliegue](deployment.md).
 
+<a id="13-docker-proxy"></a>
+
+## 13. Lectura de Docker mediante un proxy limitado
+
+### Decisión actual
+
+La API de Docker da control total del servidor a quien la alcanza, y leer la configuración o los archivos de un contenedor puede revelar credenciales. Por eso el servidor no monta el socket de Docker: lo monta un proxy nginx opcional, que solo reenvía estas solicitudes `GET`:
+
+- las listas de contenedores, imágenes, redes y volúmenes, y la información del sistema;
+- los registros y las estadísticas de un contenedor.
+
+El proxy no publica puertos y comparte con el servidor una red propia, `docker`, sin salida al exterior. Los clientes web de la red `api` no lo alcanzan.
+
+### Alternativas consideradas
+
+- **Montar el socket en el servidor:** un fallo del servidor daría control total de Docker. Montarlo como solo lectura no limita las solicitudes.
+- **Un proxy genérico con permisos por sección:** permitir la sección de contenedores también permite leer su configuración y sus archivos.
+- **Exponer la API con TLS:** protege el acceso, pero quien tiene el certificado conserva el control total.
+
+### Límites
+
+- Iniciar, detener, reiniciar y eliminar contenedores no funciona a través del proxy.
+- Los registros y las listas pueden contener datos sensibles, y la API del panel los expone sin autenticación (decisión 12).
+- El proceso de nginx se ejecuta como root dentro de su contenedor, porque el socket pertenece a root, pero sin las demás capacidades del sistema. El proxy filtra solicitudes: quien logre ejecutar código dentro de él tiene el socket y, por tanto, el control total de Docker.
+
+### Cuándo revisarla
+
+Cuando el panel desplegado necesite controlar contenedores. Exige autenticación en la API antes de permitir cambios.
+
+Fuentes: [configuración del proxy](../docker/proxy/nginx.conf), [configuración de Compose](../compose.yaml), [integración de Docker](../packages/integrations/src/docker/docker-integration.ts), [comprobación del contenedor](../scripts/check-container.sh).
+
 ## Véase también
 
 - [Arquitectura](architecture.md)
