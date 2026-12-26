@@ -45,10 +45,7 @@ export const qbittorrentHandlers = (config: QBittorrentHandlerConfig) => {
           headers: { 'Set-Cookie': `SID=test-sid; Path=/; HttpOnly` },
         });
       }
-      return new Response('Forbidden.', {
-        status: 403,
-        headers: { 'Set-Cookie': 'SID=; Path=/; HttpOnly' },
-      });
+      return new Response('Fails.');
     }),
     http.get(`${baseUrl}/api/v2/torrents/info`, ({ request }) => {
       const cookie = request.headers.get('cookie') ?? '';
@@ -85,17 +82,19 @@ export const qbittorrentHandlers = (config: QBittorrentHandlerConfig) => {
         },
       ]);
     }),
-    http.post(
-      `${baseUrl}/api/v2/torrents/pause`,
-      () => new Response('', { status: 200 }),
-    ),
-    http.post(
-      `${baseUrl}/api/v2/torrents/resume`,
-      () => new Response('', { status: 200 }),
-    ),
-    http.post(
-      `${baseUrl}/api/v2/torrents/delete`,
-      () => new Response('', { status: 200 }),
+    // A POST reads its parameters only from the body.
+    ...(['pause', 'resume', 'delete'] as const).map((action) =>
+      http.post(`${baseUrl}/api/v2/torrents/${action}`, async ({ request }) => {
+        const cookie = request.headers.get('cookie') ?? '';
+        if (!cookie.includes('SID=')) {
+          return new Response('', { status: 403 });
+        }
+        const form = new URLSearchParams(await request.text());
+        const valid =
+          form.has('hashes') &&
+          (action !== 'delete' || form.has('deleteFiles'));
+        return new Response('', { status: valid ? 200 : 400 });
+      }),
     ),
   ];
 };

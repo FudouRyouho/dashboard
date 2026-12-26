@@ -1,100 +1,122 @@
-import { describe, test, expect, beforeAll, afterAll, afterEach } from 'vitest';
+import {
+  describe,
+  test,
+  expect,
+  beforeAll,
+  afterAll,
+  afterEach,
+  beforeEach,
+} from 'vitest';
+import type { DownloadClientItem } from '@dashboard/contracts';
 import { setupServer } from '@dashboard/testing-utils/msw';
 import { QbittorrentIntegration } from './qbittorrent-integration';
 import { http, HttpResponse } from '@dashboard/testing-utils/msw';
 
-// Simple inline handlers for testing
-const createHandlers = (
-  mode:
-    'success' | 'empty' | 'error_401' | 'error_500' | 'malformed' = 'success',
-) => [
-  http.get('http://localhost:8080/api/v2/app/version', ({ request }) => {
-    const cookie = request.headers.get('cookie') ?? '';
-    if (!cookie.includes('SID=')) return new Response('', { status: 403 });
-    return new Response('4.4.0', {
-      status: 200,
-      headers: { 'content-type': 'text/plain' },
-    });
-  }),
-  http.post('http://localhost:8080/api/v2/auth/login', async ({ request }) => {
-    const body = await request.text();
-    const params = new URLSearchParams(body);
+const baseUrl = 'http://localhost:8080/api/v2';
+
+const torrent = {
+  hash: 'test-torrent-hash-1',
+  name: 'Test Torrent 1',
+  size: 1000000,
+  progress: 0.5,
+  dlspeed: 1024,
+  upspeed: 512,
+  state: 'downloading',
+  category: 'test',
+  added_on: 1700000000,
+  eta: 1800,
+  uploaded: 100,
+  completion_on: 0,
+  total_size: 1000000,
+};
+
+/**
+ * Follows qBittorrent 4.6.7: wrong credentials answer 200 "Fails.", a request
+ * without a live session answers 403, and a POST reads its parameters only from
+ * the body.
+ */
+const qbittorrent = {
+  session: '',
+  logins: 0,
+  reads: 0,
+  actions: [] as [name: string, params: Record<string, string>][],
+  torrents: (): Response => HttpResponse.json([torrent]),
+  reset() {
+    this.session = '';
+    this.logins = 0;
+    this.reads = 0;
+    this.actions = [];
+    this.torrents = () => HttpResponse.json([torrent]);
+  },
+  expireSession() {
+    this.session = '';
+  },
+  accepts(request: Request) {
+    return (
+      this.session !== '' &&
+      request.headers.get('cookie') === `SID=${this.session}`
+    );
+  },
+};
+
+const forbidden = () => new Response('Forbidden', { status: 403 });
+
+const server = setupServer(
+  http.post(`${baseUrl}/auth/login`, async ({ request }) => {
+    qbittorrent.logins++;
+    const params = new URLSearchParams(await request.text());
     if (
-      params.get('username') === 'test-user' &&
-      params.get('password') === 'test-pass'
+      params.get('username') !== 'test-user' ||
+      params.get('password') !== 'test-pass'
     ) {
-      return new Response('Ok.', {
-        status: 200,
-        headers: { 'Set-Cookie': 'SID=test-sid; Path=/; HttpOnly' },
-      });
+      return new Response('Fails.');
     }
-    return new Response('Forbidden.', {
-      status: 403,
-      headers: { 'Set-Cookie': 'SID=; Path=/; HttpOnly' },
+    qbittorrent.session = `sid-${qbittorrent.logins}`;
+    return new Response('Ok.', {
+      headers: {
+        'Set-Cookie': `SID=${qbittorrent.session}; HttpOnly; path=/`,
+      },
     });
   }),
-  http.get('http://localhost:8080/api/v2/torrents/info', ({ request }) => {
-    const cookie = request.headers.get('cookie') ?? '';
-    if (!cookie.includes('SID=')) return new Response('', { status: 403 });
-
-    switch (mode) {
-      case 'error_401':
-        return HttpResponse.json({ error: 'Unauthorized' }, { status: 401 });
-      case 'error_500':
-        return HttpResponse.json(
-          { error: 'Internal Server Error' },
-          { status: 500 },
-        );
-      case 'malformed':
-        return new Response('{"invalid":', {
-          status: 200,
-          headers: { 'content-type': 'application/json' },
-        });
-      case 'empty':
-        return HttpResponse.json([]);
-      case 'success':
-      default:
-        return HttpResponse.json([
-          {
-            hash: 'test-torrent-hash-1',
-            name: 'Test Torrent 1',
-            size: 1000000,
-            progress: 0.5,
-            dlspeed: 1024,
-            upspeed: 512,
-            state: 'downloading',
-            category: 'test',
-            added_on: Math.floor(Date.now() / 1000) - 3600,
-            eta: 1800,
-            uploaded: 100,
-            completion_on: 0,
-            total_size: 1000000,
-          },
-        ]);
-    }
+  http.get(`${baseUrl}/torrents/info`, ({ request }) => {
+    qbittorrent.reads++;
+    return qbittorrent.accepts(request) ? qbittorrent.torrents() : forbidden();
   }),
-  http.post(
-    'http://localhost:8080/api/v2/torrents/pause',
-    () => new Response('', { status: 200 }),
-  ),
-  http.post(
-    'http://localhost:8080/api/v2/torrents/resume',
-    () => new Response('', { status: 200 }),
-  ),
-  http.post(
-    'http://localhost:8080/api/v2/torrents/delete',
-    () => new Response('', { status: 200 }),
-  ),
-];
+  http.post(`${baseUrl}/torrents/:action`, async ({ request, params }) => {
+    if (!qbittorrent.accepts(request)) return forbidden();
+    const action = String(params.action);
+    const form = Object.fromEntries(new URLSearchParams(await request.text()));
+    const required =
+      action === 'delete' ? ['hashes', 'deleteFiles'] : ['hashes'];
+    if (required.some((name) => !(name in form))) {
+      return new Response('Bad Request', { status: 400 });
+    }
+    qbittorrent.actions.push([action, form]);
+    return new Response('');
+  }),
+);
 
-const server = setupServer(...createHandlers());
-
-beforeAll(() => server.listen({ onUnhandledRequest: 'bypass' }));
+beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+beforeEach(() => qbittorrent.reset());
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 
+const item: DownloadClientItem = {
+  type: 'torrent',
+  id: 'test-torrent-hash-1',
+  name: '',
+  size: 0,
+  sent: 0,
+  downSpeed: 0,
+  upSpeed: 0,
+  time: 0,
+  added: 0,
+  state: 'leeching',
+  progress: 0,
+};
+
 describe('QbittorrentIntegration (handlers HTTP)', () => {
-  const createIntegration = () =>
+  const createIntegration = (password = 'test-pass') =>
     new QbittorrentIntegration({
       kind: 'qbittorrent',
       id: 'test-qbittorrent',
@@ -102,58 +124,99 @@ describe('QbittorrentIntegration (handlers HTTP)', () => {
       url: 'http://localhost:8080',
       secrets: [
         { kind: 'username', value: 'test-user' },
-        { kind: 'password', value: 'test-pass' },
+        { kind: 'password', value: password },
       ],
       timeoutMs: 10000,
     });
 
-  test('throws on invalid credentials (401/403)', async () => {
-    server.use(...createHandlers('error_401'));
-    const integration = createIntegration();
-    try {
-      await integration.getClientJobsAndStatusAsync({ limit: 10 });
-    } catch (e: any) {
-      console.log('401 error:', e?.reason, e?.message, e?.name, e?.httpStatus);
-      expect(e?.reason).toBe('unauthorized');
-    }
+  test('reports wrong credentials as unauthorized, after a single attempt', async () => {
+    await expect(
+      createIntegration('wrong').getClientJobsAndStatusAsync(),
+    ).rejects.toMatchObject({ reason: 'unauthorized' });
+    expect(qbittorrent.logins).toBe(1);
   });
 
   test('returns torrents when available', async () => {
-    const integration = createIntegration();
-    const result = await integration.getClientJobsAndStatusAsync({ limit: 10 });
-    expect(result).toBeDefined();
+    const result = await createIntegration().getClientJobsAndStatusAsync({
+      limit: 10,
+    });
     expect(result.items).toHaveLength(1);
-    expect(result.items[0]!.id).toBe('test-torrent-hash-1');
-    expect(result.items[0]!.name).toBe('Test Torrent 1');
-    expect(result.status.rates.down).toBe(1024);
-    expect(result.status.rates.up).toBe(512);
+    expect(result.items[0]).toMatchObject({
+      id: 'test-torrent-hash-1',
+      name: 'Test Torrent 1',
+    });
+    expect(result.status.rates).toEqual({ down: 1024, up: 512 });
   });
 
   test('returns empty array when no torrents', async () => {
-    server.use(...createHandlers('empty'));
-    const integration = createIntegration();
-    const result = await integration.getClientJobsAndStatusAsync({ limit: 10 });
+    qbittorrent.torrents = () => HttpResponse.json([]);
+    const result = await createIntegration().getClientJobsAndStatusAsync();
     expect(result.items).toEqual([]);
-    expect(result.status.rates.down).toBe(0);
-    expect(result.status.rates.up).toBe(0);
+    expect(result.status.rates).toEqual({ down: 0, up: 0 });
   });
 
-  test('throws on malformed JSON response', async () => {
-    server.use(...createHandlers('malformed'));
+  test('reads torrents from a response without content-length', async () => {
+    qbittorrent.torrents = () =>
+      new Response(JSON.stringify([torrent]), {
+        headers: { 'content-type': 'application/json' },
+      });
+    const result = await createIntegration().getClientJobsAndStatusAsync();
+    expect(result.items).toHaveLength(1);
+  });
+
+  test.each([
+    ['malformed', '{"invalid":'],
+    ['empty', ''],
+    ['not a list', '{}'],
+  ])('reports a %s response as invalid', async (_case, body) => {
+    qbittorrent.torrents = () =>
+      new Response(body, { headers: { 'content-type': 'application/json' } });
+    await expect(
+      createIntegration().getClientJobsAndStatusAsync(),
+    ).rejects.toMatchObject({ reason: 'invalid-response' });
+  });
+
+  test('signs in once for several requests', async () => {
     const integration = createIntegration();
-    try {
-      await integration.getClientJobsAndStatusAsync({ limit: 10 });
-    } catch (e: any) {
-      console.log(
-        'malformed error:',
-        e?.reason,
-        e?.message,
-        e?.name,
-        e?.httpStatus,
-        e?.cause,
-      );
-      expect(e).toBeInstanceOf(Error);
-    }
+    await integration.getClientJobsAndStatusAsync();
+    await integration.getClientJobsAndStatusAsync();
+    expect(qbittorrent.logins).toBe(1);
+  });
+
+  test('signs in again when a read finds the session expired', async () => {
+    const integration = createIntegration();
+    await integration.getClientJobsAndStatusAsync();
+    qbittorrent.expireSession();
+    const result = await integration.getClientJobsAndStatusAsync();
+    expect(result.items).toHaveLength(1);
+    expect(qbittorrent.logins).toBe(2);
+  });
+
+  test('signs in once for simultaneous requests', async () => {
+    const integration = createIntegration();
+    const read = () => integration.getClientJobsAndStatusAsync();
+    await Promise.all([read(), read()]);
+    expect(qbittorrent.logins).toBe(1);
+    qbittorrent.expireSession();
+    await Promise.all([read(), read()]);
+    expect(qbittorrent.logins).toBe(2);
+  });
+
+  test('signs in again when an action finds the session expired', async () => {
+    const integration = createIntegration();
+    await integration.getClientJobsAndStatusAsync();
+    qbittorrent.expireSession();
+    await integration.pauseItemAsync(item);
+    expect(qbittorrent.actions).toEqual([['pause', { hashes: item.id }]]);
+    expect(qbittorrent.logins).toBe(2);
+  });
+
+  test('reports a refusal that persists after signing in again', async () => {
+    qbittorrent.torrents = forbidden;
+    await expect(
+      createIntegration().getClientJobsAndStatusAsync(),
+    ).rejects.toMatchObject({ reason: 'forbidden', httpStatus: 403 });
+    expect(qbittorrent.reads).toBe(2);
   });
 
   test('mapTorrentState mapea correctamente todos los estados', () => {
@@ -270,76 +333,50 @@ describe('QbittorrentIntegration (handlers HTTP)', () => {
     expect(pausedMixed).toBe(false);
   });
 
-  test('action methods exist and are callable', () => {
-    const integration = createIntegration();
-    expect(typeof integration.pauseQueueAsync === 'function').toBeTruthy();
-    expect(typeof integration.pauseItemAsync === 'function').toBeTruthy();
-    expect(typeof integration.resumeQueueAsync === 'function').toBeTruthy();
-    expect(typeof integration.resumeItemAsync === 'function').toBeTruthy();
-    expect(typeof integration.deleteItemAsync === 'function').toBeTruthy();
-  });
-
-  test('pauseQueueAsync calls API', async () => {
-    const integration = createIntegration();
-    await integration.pauseQueueAsync();
-  });
-
-  test('resumeQueueAsync calls API', async () => {
-    const integration = createIntegration();
-    await integration.resumeQueueAsync();
-  });
-
-  test('pauseItemAsync calls API', async () => {
-    const integration = createIntegration();
-    await integration.pauseItemAsync({
-      type: 'torrent',
-      id: 'test-torrent-hash-1',
-      name: '',
-      size: 0,
-      sent: 0,
-      downSpeed: 0,
-      upSpeed: 0,
-      time: 0,
-      added: 0,
-      state: 'leeching',
-      progress: 0,
-    });
-  });
-
-  test('resumeItemAsync calls API', async () => {
-    const integration = createIntegration();
-    await integration.resumeItemAsync({
-      type: 'torrent',
-      id: 'test-torrent-hash-1',
-      name: '',
-      size: 0,
-      sent: 0,
-      downSpeed: 0,
-      upSpeed: 0,
-      time: 0,
-      added: 0,
-      state: 'leeching',
-      progress: 0,
-    });
-  });
-
-  test('deleteItemAsync calls API with fromDisk', async () => {
-    const integration = createIntegration();
-    await integration.deleteItemAsync(
-      {
-        type: 'torrent',
-        id: 'test-torrent-hash-1',
-        name: '',
-        size: 0,
-        sent: 0,
-        downSpeed: 0,
-        upSpeed: 0,
-        time: 0,
-        added: 0,
-        state: 'leeching',
-        progress: 0,
-      },
-      true,
-    );
-  });
+  test.each<
+    [
+      name: string,
+      run: (integration: QbittorrentIntegration) => Promise<void>,
+      action: string,
+      params: Record<string, string>,
+    ]
+  >([
+    ['pauseQueueAsync', (q) => q.pauseQueueAsync(), 'pause', { hashes: 'all' }],
+    [
+      'pauseItemAsync',
+      (q) => q.pauseItemAsync(item),
+      'pause',
+      { hashes: item.id },
+    ],
+    [
+      'resumeQueueAsync',
+      (q) => q.resumeQueueAsync(),
+      'resume',
+      { hashes: 'all' },
+    ],
+    [
+      'resumeItemAsync',
+      (q) => q.resumeItemAsync(item),
+      'resume',
+      { hashes: item.id },
+    ],
+    [
+      'deleteItemAsync keeping files',
+      (q) => q.deleteItemAsync(item, false),
+      'delete',
+      { hashes: item.id, deleteFiles: 'false' },
+    ],
+    [
+      'deleteItemAsync from disk',
+      (q) => q.deleteItemAsync(item, true),
+      'delete',
+      { hashes: item.id, deleteFiles: 'true' },
+    ],
+  ])(
+    '%s sends its parameters in the body',
+    async (_name, run, action, params) => {
+      await run(createIntegration());
+      expect(qbittorrent.actions).toEqual([[action, params]]);
+    },
+  );
 });
