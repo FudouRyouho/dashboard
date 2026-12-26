@@ -1,7 +1,7 @@
 import { createConnection, runMigrations, type DB } from './index';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { existsSync, mkdirSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync } from 'node:fs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -18,10 +18,13 @@ export async function initializeDatabase(config: DatabaseConfig): Promise<DB> {
   return db;
 }
 
+/** Leaves the file readable only by its owner: it stores credentials unencrypted. */
 export async function connect(dbPath: string): Promise<DB> {
   const dbDir = dirname(dbPath);
   if (!existsSync(dbDir)) {
     mkdirSync(dbDir, { recursive: true });
   }
-  return initializeDatabase({ path: dbPath });
+  const db = await initializeDatabase({ path: dbPath });
+  if (!db.$client.memory) chmodSync(dbPath, 0o600);
+  return db;
 }

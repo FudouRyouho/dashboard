@@ -6,7 +6,7 @@ Capa de persistencia SQLite implementada con Drizzle ORM y `better-sqlite3`. Ges
 
 - `createConnection(path)` abre una conexión a la base de datos y devuelve el objeto de conexión tipado `DB` de Drizzle. No ejecuta migraciones.
 - `initializeDatabase({ path, migrationsFolder? })` abre la base de datos y aplica las migraciones. El directorio de migraciones predeterminado es la carpeta de migraciones del paquete.
-- `connect(path)` crea el directorio padre cuando es necesario y, a continuación, inicializa la base de datos y aplica las migraciones.
+- `connect(path)` crea el directorio padre cuando es necesario y, a continuación, inicializa la base de datos y aplica las migraciones. Deja el archivo legible solo por su propietario, porque guarda credenciales sin cifrar.
 - `runMigrations(db, migrationsFolder?)` aplica las migraciones a una conexión existente.
 - `schemas/` y `queries/` exponen el esquema y las funciones de consulta preparadas a través del punto de entrada del paquete.
 

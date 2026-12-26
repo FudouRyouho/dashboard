@@ -13,6 +13,8 @@ services:
     ports:
       # Without the address, Docker would publish the port to the whole network.
       - '127.0.0.1:${DASHBOARD_PORT:-3050}:3050'
+    networks:
+      - api
     volumes:
       - data:/data
     healthcheck:
@@ -28,6 +30,10 @@ services:
       timeout: 5s
       retries: 3
       start_period: 30s
+
+networks:
+  # The API has no authentication: only containers that need it may join.
+  api:
 
 volumes:
   data:

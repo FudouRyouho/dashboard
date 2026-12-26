@@ -40,6 +40,34 @@ mode=$(compose exec -T server stat -c '%a %U' /data)
 [ "$mode" = '700 node' ] || fail "/data is '$mode'"
 echo 'ok: only the server user can read the data directory'
 
+mode=$(compose exec -T server stat -c '%a %U' /data/dashboard.sqlite)
+[ "$mode" = '600 node' ] || fail "the database file is '$mode'"
+echo 'ok: only the server user can read the database file'
+
+published=$(compose port server 3050)
+[ "$published" = "127.0.0.1:$DASHBOARD_PORT" ] || fail "the port is published on $published"
+host_address=$(hostname -I | cut -d ' ' -f 1)
+[ -n "$host_address" ] || fail 'the host has no network address to check'
+if curl --silent --output /dev/null --max-time 5 "http://$host_address:$DASHBOARD_PORT/trpc/health"; then
+  fail "the API answers on $host_address"
+fi
+echo 'ok: the API answers only on the loopback address of the host'
+
+# Exits 0 when the API answers and 3 when it cannot be reached.
+request_from() {
+  docker run --rm --network "$1" "$DASHBOARD_IMAGE" node -e \
+    'fetch(process.argv[1], { signal: AbortSignal.timeout(5000) }).then(() => process.exit(0), () => process.exit(3))' \
+    "http://$2:3050/trpc/health"
+}
+address=$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' \
+  "$(compose ps --quiet server)")
+request_from dashboard-check_api server || fail 'a container in the api network cannot reach the API'
+request_from dashboard-check_api "$address" || fail "the API does not answer on $address"
+result=0
+request_from bridge "$address" || result=$?
+[ "$result" = 3 ] || fail "a container outside the api network got exit code $result"
+echo 'ok: only containers in the api network reach the API'
+
 env_files=$(compose exec -T server find /app -name '.env*' -not -path '*/node_modules/*')
 [ -z "$env_files" ] || fail "the image contains $env_files"
 echo 'ok: the image has no .env files'

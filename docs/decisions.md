@@ -42,7 +42,7 @@ La configuración y las operaciones dirigidas siguen siendo excepciones explíci
 | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Prowlarr                      | Implementado, exportado y registrado con la capacidad `indexerManager`. Proporciona `getIndexersAsync()` y `testAllIndexersAsync()`. No hay un enrutador de negocio de gestión de indexadores ni una tarea programada conectados al servidor. |
 | Control de Docker y descargas | Mutaciones directas implementadas, no meras posibilidades futuras de lectura y escritura. Véanse las decisiones 5 y 8.                                                                                                                        |
-| Autenticación multiusuario    | Se asume un despliegue personal en una LAN/VPN de confianza; las sesiones y los roles de aplicación quedan fuera del diseño actual. Esta suposición no es un mecanismo de control de acceso.                                                  |
+| Autenticación multiusuario    | Se asume un despliegue personal en una LAN/VPN de confianza; las sesiones y los roles de aplicación quedan fuera del diseño actual. Esta suposición no es un mecanismo de control de acceso; véase la [decisión 12](#12-api-access).          |
 
 **Contexto histórico:** antes, Prowlarr figuraba solo en el catálogo y como no implementado. Esa descripción ya no se aplica al paquete de integraciones; su exposición desde el servidor sigue incompleta.
 
@@ -161,8 +161,43 @@ La decisión de transporte anterior eliminó SuperJSON para simplificar los clie
 
 La antigua lista de archivos por fase o tarea y la nota sobre la comprobación de tipos eran notas históricas de implementación, no resultados de verificación actuales. La evidencia actual es la ausencia de un transformador personalizado en la [inicialización de tRPC](../apps/server/src/trpc.ts); este documento no afirma que todos los valores públicos conserven su tipo JavaScript original tras un recorrido de ida y vuelta por JSON.
 
+<a id="12-api-access"></a>
+
+## 12. Acceso a la API: aislamiento de red, sin autenticación
+
+### Decisión actual
+
+En `v0.1.0` la API no tiene autenticación y solo se usa desde el servidor que la ejecuta. La protección es el aislamiento:
+
+- **Puerto:** Compose lo publica únicamente en `127.0.0.1`. Sin ese prefijo, Docker lo expondría a toda la red.
+- **Red de Docker:** el servidor usa la red `api`, a la que solo se unen los contenedores que necesitan la API. Los clientes web en contenedores accederán por esa red.
+- **Credenciales de las integraciones:** se guardan sin cifrar en SQLite. La clave de cifrado estaría en el mismo disco, así que cifrarlas no protegería frente a quien pueda leerlo. Las protegen los permisos: solo el usuario del contenedor puede leer el directorio y el archivo.
+
+### Límites
+
+El aislamiento no protege frente a:
+
+- los procesos y usuarios del propio servidor, ni los contenedores que usan la red del host, que alcanzan `127.0.0.1`;
+- quien controle Docker o sea administrador del servidor, que puede leer el volumen. Por eso la API de Docker no debe estar accesible desde la red sin autenticación;
+- Docker Engine anterior a la versión 28, que permite a otras máquinas de la misma red alcanzar los puertos publicados en `127.0.0.1`.
+
+Las copias de seguridad contienen las credenciales y necesitan la misma protección.
+
+### Cuándo revisarla
+
+La autenticación es obligatoria **antes** de que:
+
+- un cliente se conecte desde otra máquina, incluidos los clientes nativos;
+- un cliente web se publique fuera del servidor, porque daría acceso a la API a quien pueda abrirlo;
+- otras personas o procesos que no sean de confianza usen el mismo servidor.
+
+El cifrado de las credenciales se revisa si la clave puede guardarse fuera del disco del servidor.
+
+Fuentes: [configuración de Compose](../compose.yaml), [apertura de la base de datos](../packages/db/src/bootstrap.ts), [comprobación del contenedor](../scripts/check-container.sh), [guía de despliegue](deployment.md).
+
 ## Véase también
 
 - [Arquitectura](architecture.md)
 - [Patrones](patterns.md)
 - [Guía de pruebas](TESTING.md)
+- [Despliegue](deployment.md)
