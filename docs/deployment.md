@@ -4,9 +4,14 @@
 
 The server runs in Docker, from the [`compose.yaml`](../compose.yaml) at the repository root. SQLite lives in the `data` volume, outside the container, so updating or recreating the container keeps the configuration and history.
 
-The port is published only on the host itself, at `127.0.0.1:3050`. The API has no authentication, and the integration credentials are stored unencrypted: do not publish it on another address.
+The port is published only on the host itself, at `127.0.0.1:3050`. The API has no authentication, and the integration credentials are stored unencrypted: do not publish it on another address. [Decision 12](decisions.md#12-api-access) explains why and when to review it.
 
-Requirements: Git and Docker Engine with the Compose plugin. The host does not need Node.js or pnpm.
+Requirements:
+
+- Git and Docker Engine 28 or later, with the Compose plugin. In older versions, [other machines on the same network can reach ports published on `127.0.0.1`](https://docs.docker.com/engine/network/port-publishing/).
+- A Docker daemon that is not reachable from the network without authentication. Whoever controls it can read the database, whatever its permissions.
+
+The host does not need Node.js or pnpm.
 
 Run every command from the repository root.
 
@@ -24,6 +29,14 @@ curl http://127.0.0.1:3050/trpc/health
 To use another host port, put `DASHBOARD_PORT=<port>` in a `.env` file next to `compose.yaml`, and use that port in the `curl` command.
 
 Integrations use addresses as seen from the container: `127.0.0.1` is the container itself, not the host. For a service on the host, use the host's network address.
+
+## Check the isolation
+
+While the server answers on the host, this request from another machine on the network must fail. If you changed the port, use yours:
+
+```bash
+curl --max-time 5 http://<host address>:3050/trpc/health
+```
 
 ## Update
 
@@ -73,11 +86,13 @@ docker compose up --detach --wait
 
 ## Check the image
 
-[`scripts/check-container.sh`](../scripts/check-container.sh) builds the image and checks startup, permissions, shutdown and persistence. CI runs it on every pull request. It uses its own project, image tag, volume and port, so it does not touch a running installation.
+[`scripts/check-container.sh`](../scripts/check-container.sh) builds the image and checks startup, permissions, network isolation, shutdown and persistence. CI runs it on every pull request. It uses its own project, image tag, volume and port, so it does not touch a running installation.
 
 ## Adding a web client
 
-Add its container as another service in `compose.yaml`. It reaches the API at `http://server:3050` through the Compose network, without publishing the API port.
+Add its container as another service in `compose.yaml` and join it to the `api` network. It reaches the API at `http://server:3050`, without publishing the API port. Only containers that need the API join that network.
+
+Whoever reaches the client reaches the API through it. Before publishing a client outside the host, review [decision 12](decisions.md#12-api-access).
 
 ## See Also
 
