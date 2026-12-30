@@ -21,7 +21,7 @@ interface DownloadsSectionBaseProps {
 }
 
 /** Estados canónicos del contract: el universo de filtro nunca sale de la data visible. */
-const ALL_STATES: DownloadState[] = ['leeching', 'seeding', 'paused', 'stalled', 'unknown'];
+const ALL_STATES: DownloadState[] = ['leeching', 'seeding', 'paused', 'stalled', 'error', 'unknown'];
 
 /**
  * D4.9 (provisional). Se implementó **actividad ↓**, no el "progreso ↓" que se había anotado:

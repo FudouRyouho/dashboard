@@ -116,7 +116,7 @@ const item: DownloadClientItem = {
 };
 
 describe('QbittorrentIntegration (handlers HTTP)', () => {
-  const createIntegration = (password = 'test-pass') =>
+  const createIntegration = (password = 'test-pass', timeoutMs = 10000) =>
     new QbittorrentIntegration({
       kind: 'qbittorrent',
       id: 'test-qbittorrent',
@@ -126,7 +126,7 @@ describe('QbittorrentIntegration (handlers HTTP)', () => {
         { kind: 'username', value: 'test-user' },
         { kind: 'password', value: password },
       ],
-      timeoutMs: 10000,
+      timeoutMs,
     });
 
   test('reports wrong credentials as unauthorized, after a single attempt', async () => {
@@ -174,6 +174,27 @@ describe('QbittorrentIntegration (handlers HTTP)', () => {
     await expect(
       createIntegration().getClientJobsAndStatusAsync(),
     ).rejects.toMatchObject({ reason: 'invalid-response' });
+  });
+
+  test('reports an unanswered read as a timeout', async () => {
+    server.use(
+      http.get(`${baseUrl}/torrents/info`, () => new Promise<never>(() => {})),
+    );
+    await expect(
+      createIntegration('test-pass', 100).getClientJobsAndStatusAsync(),
+    ).rejects.toMatchObject({ reason: 'timeout' });
+  });
+
+  test('reports an unanswered action as a timeout', async () => {
+    server.use(
+      http.post(
+        `${baseUrl}/torrents/pause`,
+        () => new Promise<never>(() => {}),
+      ),
+    );
+    await expect(
+      createIntegration('test-pass', 100).pauseQueueAsync(),
+    ).rejects.toMatchObject({ reason: 'timeout' });
   });
 
   test('signs in once for several requests', async () => {
@@ -245,8 +266,8 @@ describe('QbittorrentIntegration (handlers HTTP)', () => {
     expect(mapState('stalledDL')).toBe('stalled');
     expect(mapState('stalledUP')).toBe('stalled');
 
-    expect(mapState('error')).toBe('unknown');
-    expect(mapState('missingFiles')).toBe('unknown');
+    expect(mapState('error')).toBe('error');
+    expect(mapState('missingFiles')).toBe('error');
     expect(mapState('moving')).toBe('unknown');
     expect(mapState('unknown')).toBe('unknown');
     expect(mapState('someUndocumentedState')).toBe('unknown');

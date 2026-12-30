@@ -240,7 +240,10 @@ export class QbittorrentIntegration
         // qBittorrent reads the parameters of a POST only from its body.
         body: form && new URLSearchParams(form),
         headers: cookie ? { Cookie: cookie } : {},
-        signal,
+        signal: AbortSignal.any([
+          AbortSignal.timeout(this.timeoutMs),
+          ...(signal ? [signal] : []),
+        ]),
       });
       if (res.status === 401 || res.status === 403) {
         // Another request may have signed in again meanwhile.
@@ -279,8 +282,9 @@ export class QbittorrentIntegration
       case 'stalledUP':
         return 'stalled';
       case 'error':
-      case 'checkingResumeData':
       case 'missingFiles':
+        return 'error';
+      case 'checkingResumeData':
       case 'moving':
       case 'unknown':
       default:
