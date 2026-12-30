@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import { integrationPublicSchema } from './integrations';
 
-/** Normalized canonical states (5 states) */
+/** Normalized canonical states (6 states) */
 export type DownloadClientItemState =
-  'leeching' | 'paused' | 'seeding' | 'stalled' | 'unknown';
+  'error' | 'leeching' | 'paused' | 'seeding' | 'stalled' | 'unknown';
 
 /** Item individual de torrent */
 export const downloadClientItemSchema = z.object({
@@ -16,7 +16,14 @@ export const downloadClientItemSchema = z.object({
   upSpeed: z.number(),
   time: z.number(),
   added: z.number(),
-  state: z.enum(['leeching', 'seeding', 'paused', 'stalled', 'unknown']),
+  state: z.enum([
+    'leeching',
+    'seeding',
+    'paused',
+    'stalled',
+    'error',
+    'unknown',
+  ]),
   progress: z.number().min(0).max(1),
   category: z.string().optional(),
 });
