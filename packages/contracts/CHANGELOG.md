@@ -1,5 +1,15 @@
 # @dashboard/contracts
 
+## 0.1.0
+
+### Minor Changes
+
+- First stable backend baseline: the server and its packages move to 0.1.0.
+
+### Patch Changes
+
+- e55a1a2: Show torrents in error apart from unknown ones, and report a qBittorrent request that gets no answer as a timeout.
+
 ## 0.0.2
 
 ### Patch Changes

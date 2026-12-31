@@ -1,5 +1,13 @@
 # @dashboard/core
 
+## 0.0.3
+
+### Patch Changes
+
+- Updated dependencies [e55a1a2]
+- Updated dependencies
+  - @dashboard/contracts@0.1.0
+
 ## 0.0.2
 
 ### Patch Changes

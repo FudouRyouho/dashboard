@@ -1,5 +1,16 @@
 # @dashboard/testing-utils
 
+## 0.0.3
+
+### Patch Changes
+
+- 1ca3cd7: qBittorrent: sign in again when the session expires, send the parameters of pause, resume and delete in the body, and read responses without `content-length`.
+- Updated dependencies [e55a1a2]
+- Updated dependencies
+- Updated dependencies [1ca3cd7]
+  - @dashboard/contracts@0.1.0
+  - @dashboard/integrations@0.1.0
+
 ## 0.0.2
 
 ### Patch Changes
