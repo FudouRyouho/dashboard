@@ -14,42 +14,61 @@ interface TorrentNameCellProps {
   category?: string;
 }
 
+/** What the name cell shows on hover; the row menu shows it where hover does not exist. */
+export function TorrentCard({
+  name,
+  state,
+  size,
+  progress,
+  category,
+}: TorrentNameCellProps) {
+  return (
+    <Stack gap={2}>
+      <Text size="xs" fw={600}>
+        {name}
+      </Text>
+      <Divider my={2} />
+      <Group gap={4} justify="space-between">
+        <Text size="xs" c="dimmed">
+          Size
+        </Text>
+        <Text size="xs" fw={500}>
+          {formatBytes(size * progress)} / {formatBytes(size)}
+        </Text>
+      </Group>
+      <Group gap={4} justify="space-between">
+        <Text size="xs" c="dimmed">
+          State
+        </Text>
+        <Text size="xs" fw={500}>
+          {state}
+        </Text>
+      </Group>
+      {category && (
+        <Group gap={4} justify="space-between">
+          <Text size="xs" c="dimmed">
+            Category
+          </Text>
+          <Text size="xs" fw={500}>
+            {category}
+          </Text>
+        </Group>
+      )}
+    </Stack>
+  );
+}
+
 export function TorrentNameCell({ name, state, size, progress, category }: TorrentNameCellProps) {
   return (
     <Tooltip
       label={
-        <Stack gap={2}>
-          <Text size="xs" fw={600}>
-            {name}
-          </Text>
-          <Divider my={2} />
-          <Group gap={4} justify="space-between">
-            <Text size="xs" c="dimmed">
-              Size
-            </Text>
-            <Text size="xs" fw={500}>
-              {formatBytes(size * progress)} / {formatBytes(size)}
-            </Text>
-          </Group>
-          <Group gap={4} justify="space-between">
-            <Text size="xs" c="dimmed">
-              State
-            </Text>
-            <Text size="xs" fw={500}>
-              {state}
-            </Text>
-          </Group>
-          {category && (
-            <Group gap={4} justify="space-between">
-              <Text size="xs" c="dimmed">
-                Category
-              </Text>
-              <Text size="xs" fw={500}>
-                {category}
-              </Text>
-            </Group>
-          )}
-        </Stack>
+        <TorrentCard
+          name={name}
+          state={state}
+          size={size}
+          progress={progress}
+          category={category}
+        />
       }
       multiline
       w={300}

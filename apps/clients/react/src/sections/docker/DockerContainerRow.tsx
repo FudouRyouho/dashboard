@@ -5,7 +5,7 @@ import { IconAlertTriangle } from '@tabler/icons-react';
 import { containerStateColorMap, containerStateLabel, rowBgAlpha } from './docker-colors';
 import { formatTimeAgo, getContainerIcon } from './docker-format';
 import type { DockerContainerEntry } from './types';
-import { onRowMenuKey } from '../../components/row-menu';
+import { onRowMenuKey, usePressPointer } from '../../components/row-menu';
 import classes from '../../components/tables.module.css';
 
 interface DockerContainerRowProps {
@@ -24,6 +24,7 @@ export function DockerContainerRow({ container, onContextMenu }: DockerContainer
   const stateLabel = containerStateLabel[container.State] ?? container.State;
   const stateColor = containerStateColorMap[container.State] ?? 'gray';
   const image = container.Image.split('/')[2] ?? container.Image;
+  const press = usePressPointer();
 
   return (
     <Table.Tr
@@ -37,6 +38,10 @@ export function DockerContainerRow({ container, onContextMenu }: DockerContainer
       style={{
         backgroundColor: rowBgAlpha[container.State],
         cursor: 'context-menu',
+      }}
+      onPointerDown={press.onPointerDown}
+      onClick={(event) => {
+        if (press.take().touch) onContextMenu(event, container);
       }}
       onContextMenu={(event) => {
         event.preventDefault();

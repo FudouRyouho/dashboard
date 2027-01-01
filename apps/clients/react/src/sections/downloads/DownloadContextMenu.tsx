@@ -10,6 +10,7 @@ import {
 
 import type { DownloadClientItem } from '@dashboard/contracts';
 import { useRestoreFocus } from '../../components/row-menu';
+import { TorrentCard } from './TorrentNameCell';
 
 /** Row the context menu belongs to, plus the screen position it was opened at. */
 export interface DownloadContextMenuTarget {
@@ -17,6 +18,8 @@ export interface DownloadContextMenuTarget {
   y: number;
   item: DownloadClientItem;
   clientIndex: number;
+  /** Set when the row's hover card is out of reach: the menu opened without a mouse. */
+  withCard: boolean;
 }
 
 interface DownloadContextMenuProps {
@@ -62,11 +65,22 @@ export function DownloadContextMenu({ contextMenu, onClose }: DownloadContextMen
             />
           </Menu.Target>
           <Menu.Dropdown>
-            <Menu.Label>
-              {contextMenu.item.name.length > 40
-                ? `${contextMenu.item.name.slice(0, 40)}…`
-                : contextMenu.item.name}
-            </Menu.Label>
+            {contextMenu.withCard ? (
+              <Box
+                px="sm"
+                py={6}
+                maw={280}
+                style={{ overflowWrap: 'anywhere' }}
+              >
+                <TorrentCard {...contextMenu.item} />
+              </Box>
+            ) : (
+              <Menu.Label>
+                {contextMenu.item.name.length > 40
+                  ? `${contextMenu.item.name.slice(0, 40)}…`
+                  : contextMenu.item.name}
+              </Menu.Label>
+            )}
 
             <Menu.Item
               leftSection={<IconInfoCircle size={14} />}

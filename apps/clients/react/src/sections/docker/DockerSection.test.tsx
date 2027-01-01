@@ -34,6 +34,17 @@ describe('docker section', () => {
     expect(screen.getByLabelText('Unhealthy')).toBeTruthy();
   });
 
+  it('opens the row menu with a tap and not with a plain mouse click', async () => {
+    const { user } = renderUi(<DockerSectionBase servers={servers} />);
+    const row = screen.getAllByRole('row')[1]!;
+
+    await user.click(row);
+    expect(screen.queryByRole('menu')).toBeNull();
+
+    await user.pointer({ keys: '[TouchA]', target: row });
+    expect(await screen.findByRole('menu')).toBeTruthy();
+  });
+
   it('says how to fix an empty section', () => {
     renderUi(<DockerSectionBase servers={[]} />);
 

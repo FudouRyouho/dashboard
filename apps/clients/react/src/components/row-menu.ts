@@ -1,4 +1,30 @@
-import { useLayoutEffect, type KeyboardEvent } from 'react';
+import {
+  useLayoutEffect,
+  useRef,
+  type KeyboardEvent,
+  type PointerEvent,
+} from 'react';
+
+/**
+ * Which pointer made the press being handled: a finger or a pen cannot hover or right-click.
+ * `take` forgets it, so a later keyboard activation is not read as that pointer.
+ */
+export function usePressPointer() {
+  const pointer = useRef<string | null>(null);
+  return {
+    onPointerDown: (event: PointerEvent) => {
+      pointer.current = event.pointerType;
+    },
+    take: () => {
+      const used = pointer.current;
+      pointer.current = null;
+      return {
+        touch: used === 'touch' || used === 'pen',
+        mouse: used === 'mouse',
+      };
+    },
+  };
+}
 
 /** Opens a row's context menu with Enter or Space, placed under the row. */
 export function onRowMenuKey(

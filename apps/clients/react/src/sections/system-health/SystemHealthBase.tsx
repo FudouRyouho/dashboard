@@ -1,4 +1,4 @@
-import { Badge, Group, ScrollArea, Text } from '@mantine/core';
+import { Group, ScrollArea, Text } from '@mantine/core';
 import { IconHeart } from '@tabler/icons-react';
 
 import type { ServerMetrics } from '@dashboard/contracts';
@@ -50,9 +50,6 @@ function ServerMetricsCard({ metric }: { metric: SystemHealthBaseProps['metrics'
             {metric.server}
           </Text>
         </Group>
-        <Badge size="xs" color="green">
-          Online
-        </Badge>
       </Group>
 
       <div className={classes.blocks}>

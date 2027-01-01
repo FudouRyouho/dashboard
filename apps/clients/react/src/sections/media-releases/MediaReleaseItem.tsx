@@ -1,7 +1,11 @@
+import { useState } from 'react';
+
 import {
   Avatar,
   Badge,
   Box,
+  Button,
+  Drawer,
   Group,
   Image,
   Stack,
@@ -14,6 +18,7 @@ import { IconCalendar, IconClock, IconStarFilled } from '@tabler/icons-react';
 import type { MediaReleaseEvent } from '@dashboard/contracts';
 import { mediaTypeColor } from '@dashboard/definitions';
 
+import { usePressPointer } from '../../components/row-menu';
 import { getMantineColor } from '../../theme';
 import { OverflowBadge } from './OverflowBadge';
 import type { MediaReleaseSourceProps } from './types';
@@ -36,95 +41,157 @@ export function MediaReleaseItem({
   showType,
   showSource,
 }: MediaReleaseItemProps) {
+  const press = usePressPointer();
+  const [sheetOpen, setSheetOpen] = useState(false);
+
   return (
-    <TooltipFloating
-      label={release.description}
-      multiline
-      disabled={release.description === undefined || !showDescriptionTooltip}
-    >
-      <UnstyledButton
-        component="a"
-        href={release.href}
-        target="_blank"
-        rel="noopener noreferrer"
-        pos="relative"
-        p={imgDisplay === 'poster' ? 0 : 4}
+    <>
+      <TooltipFloating
+        label={release.description}
+        multiline
+        disabled={release.description === undefined || !showDescriptionTooltip || sheetOpen}
       >
-        {imgDisplay === 'backdrop' && (
-          <Box
-            w="100%"
-            h="100%"
-            pos="absolute"
-            top={0}
-            left={0}
-            style={{
-              backgroundImage: `url(${release.imageUrls.backdrop})`,
-              borderRadius: 8,
-              backgroundRepeat: 'no-repeat',
-              backgroundSize: 'cover',
-              backgroundPosition: 'center',
-              opacity: 0.2,
-            }}
-          />
-        )}
-        <Group justify="space-between" h="100%" wrap="nowrap">
-          <Group align="start" wrap="nowrap" style={{ zIndex: 0 }}>
-            {imgDisplay === 'poster' && <Image w={60} src={release.imageUrls.poster} alt={release.title} />}
-            <Stack gap={4}>
-              <Stack gap={0}>
-                <Text size="sm" fw="bold" lineClamp={2}>
-                  {release.title}
-                </Text>
+        <UnstyledButton
+          component="a"
+          href={release.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          onPointerDown={press.onPointerDown}
+          onClick={(event) => {
+            if (!press.take().touch) return;
+            event.preventDefault();
+            setSheetOpen(true);
+          }}
+          pos="relative"
+          p={imgDisplay === 'poster' ? 0 : 4}
+        >
+          {imgDisplay === 'backdrop' && (
+            <Box
+              w="100%"
+              h="100%"
+              pos="absolute"
+              top={0}
+              left={0}
+              style={{
+                backgroundImage: `url(${release.imageUrls.backdrop})`,
+                borderRadius: 8,
+                backgroundRepeat: 'no-repeat',
+                backgroundSize: 'cover',
+                backgroundPosition: 'center',
+                opacity: 0.2,
+              }}
+            />
+          )}
+          <Group justify="space-between" h="100%" wrap="nowrap">
+            <Group align="start" wrap="nowrap" style={{ zIndex: 0 }}>
+              {imgDisplay === 'poster' && <Image w={60} src={release.imageUrls.poster} alt={release.title} />}
+              <Stack gap={4}>
+                <Stack gap={0}>
+                  <Text size="sm" fw="bold" lineClamp={2}>
+                    {release.title}
+                  </Text>
+                </Stack>
+                <Group gap={6} style={{ rowGap: 0 }}>
+                  <Info icon={IconCalendar} label={formatReleaseDate(release.releaseDate)} />
+                  {release.type === 'movie' && release.runtimeMs !== null && (
+                    <>
+                      <InfoDivider />
+                      <Info icon={IconClock} label={`~${Math.round(release.runtimeMs / 60_000)} min`} />
+                    </>
+                  )}
+                  {(release.type === 'movie' || release.type === 'series') && release.studio != null && (
+                    <>
+                      <InfoDivider />
+                      <Info label={release.studio} />
+                    </>
+                  )}
+                  {(release.type === 'movie' || release.type === 'series') && release.rating != null && (
+                    <>
+                      <InfoDivider />
+                      <Info icon={IconStarFilled} label={String(release.rating)} />
+                    </>
+                  )}
+                </Group>
+                {release.genres.length > 0 && (
+                  <OverflowBadge
+                    size="xs"
+                    groupGap={4}
+                    data={release.genres}
+                    overflowCount={3}
+                    disablePopover
+                    style={{ cursor: 'pointer' }}
+                  />
+                )}
               </Stack>
-              <Group gap={6} style={{ rowGap: 0 }}>
-                <Info icon={IconCalendar} label={formatReleaseDate(release.releaseDate)} />
-                {release.type === 'movie' && release.runtimeMs !== null && (
-                  <>
-                    <InfoDivider />
-                    <Info icon={IconClock} label={`~${Math.round(release.runtimeMs / 60_000)} min`} />
-                  </>
-                )}
-                {(release.type === 'movie' || release.type === 'series') && release.studio != null && (
-                  <>
-                    <InfoDivider />
-                    <Info label={release.studio} />
-                  </>
-                )}
-                {(release.type === 'movie' || release.type === 'series') && release.rating != null && (
-                  <>
-                    <InfoDivider />
-                    <Info icon={IconStarFilled} label={String(release.rating)} />
-                  </>
-                )}
-              </Group>
-              {release.genres.length > 0 && (
-                <OverflowBadge
+            </Group>
+            <Stack justify="space-between" align="end" h="100%" style={{ zIndex: 0 }}>
+              {showType && (
+                <Badge
+                  w="max-content"
                   size="xs"
-                  groupGap={4}
-                  data={release.genres}
-                  overflowCount={3}
-                  disablePopover
+                  color={mediaTypeColor(release.type)}
                   style={{ cursor: 'pointer' }}
-                />
+                >
+                  {release.type}
+                </Badge>
               )}
+              {showSource && <Avatar size="sm" radius="xl" src={source.iconUrl} alt={source.name} />}
             </Stack>
           </Group>
-          <Stack justify="space-between" align="end" h="100%" style={{ zIndex: 0 }}>
-            {showType && (
-              <Badge
-                w="max-content"
-                size="xs"
-                color={mediaTypeColor(release.type)}
-                style={{ cursor: 'pointer' }}
-              >
-                {release.type}
-              </Badge>
-            )}
-            {showSource && <Avatar size="sm" radius="xl" src={source.iconUrl} alt={source.name} />}
-          </Stack>
+        </UnstyledButton>
+      </TooltipFloating>
+      <ReleaseSheet release={release} opened={sheetOpen} onClose={() => setSheetOpen(false)} />
+    </>
+  );
+}
+
+/** What a mouse reads on hover, for a finger: the first tap shows it instead of leaving the page. */
+function ReleaseSheet({
+  release,
+  opened,
+  onClose,
+}: {
+  release: MediaReleaseEvent;
+  opened: boolean;
+  onClose: () => void;
+}) {
+  return (
+    <Drawer
+      opened={opened}
+      onClose={onClose}
+      position="bottom"
+      size="auto"
+      title={release.title}
+      withCloseButton={false}
+    >
+      <Stack gap="xs">
+        <Text size="xs" c="dimmed">
+          {[formatReleaseDate(release.releaseDate), release.type].join(' • ')}
+        </Text>
+        <Group gap={4}>
+          {release.genres.map((genre) => (
+            <Badge key={genre} size="xs" variant="light">
+              {genre}
+            </Badge>
+          ))}
         </Group>
-      </UnstyledButton>
-    </TooltipFloating>
+        <Text size="sm">{release.description}</Text>
+        <Group justify="flex-end">
+          <Button variant="default" onClick={onClose}>
+            Close
+          </Button>
+          <Button
+            component="a"
+            href={release.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={onClose}
+          >
+            Open
+          </Button>
+        </Group>
+      </Stack>
+    </Drawer>
   );
 }
 
