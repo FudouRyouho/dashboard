@@ -17,7 +17,7 @@
 }
 
 .grid {
-  --cal-height: 253px;
+  --cal-height: 273px;
   flex: 1;
   min-height: 0;
   position: relative;
@@ -82,7 +82,7 @@
 /* Short screens: a smaller calendar leaves rows for the tables. */
 @media (max-height: 800px) {
   .grid {
-    --cal-height: 208px;
+    --cal-height: 228px;
     gap: 8px;
   }
 }

@@ -49,6 +49,7 @@ export function MainBody({ view }: { view: View }) {
             page="overview"
             state={calendar}
             failed={failedSources(calendar.data ?? [])}
+            sources={calendar.data ?? []}
           >
             <div className={classes.agenda}>
               <div className={classes.month}>
@@ -64,6 +65,7 @@ export function MainBody({ view }: { view: View }) {
             title="Latest releases"
             state={media}
             failed={failedSources(media.data ?? [])}
+            sources={media.data ?? []}
           >
             <MediaReleasesBase groups={media.data ?? []} error={media.error} />
           </SectionSlot>
@@ -76,8 +78,11 @@ export function MainBody({ view }: { view: View }) {
             page="containers"
             state={docker}
             failed={failedSources(docker.data ?? [])}
+            sources={docker.data ?? []}
           >
-            <DockerSectionBase servers={docker.data ?? []} error={docker.error} />
+            {(line) => (
+              <DockerSectionBase servers={docker.data ?? []} error={docker.error} statusLine={line} />
+            )}
           </SectionSlot>
           <SectionSlot className={classes.sys} title="System health" page="health" state={health}>
             <SystemHealthBase metrics={servers} error={health.error} />

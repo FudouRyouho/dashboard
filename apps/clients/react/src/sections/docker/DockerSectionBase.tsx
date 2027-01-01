@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import type { MouseEvent } from 'react';
 import { ActionIcon, Flex, Text, Tooltip } from '@mantine/core';
 import { IconBrandDocker, IconFilter } from '@tabler/icons-react';
@@ -24,6 +24,8 @@ interface DockerSectionBaseProps {
   /** One per Docker integration (stats + container list) - from `docker.getContainers` */
   servers: DockerContainersResultEntry[];
   error?: { message: string; reason?: string } | null;
+  /** Age and failures of the data, shown at the end of the footer. */
+  statusLine?: ReactNode;
 }
 
 const EMPTY_FILTERS: Record<'Health' | 'Host' | 'State', string | undefined> = {
@@ -58,7 +60,7 @@ function value(container: DockerContainerEntry, key: DockerSortKey): number | st
   }
 }
 
-export function DockerSectionBase({ servers, error }: DockerSectionBaseProps) {
+export function DockerSectionBase({ servers, error, statusLine }: DockerSectionBaseProps) {
   const allContainers = useMemo<DockerContainerEntry[]>(
     () =>
       servers.flatMap((server, serverIndex) =>
@@ -175,6 +177,7 @@ export function DockerSectionBase({ servers, error }: DockerSectionBaseProps) {
                 </Text>
               </Tooltip>
             )}
+            {statusLine}
           </>
         }
       />
