@@ -3,6 +3,7 @@ import { Box, Divider, Group, Stack, Text, Tooltip } from '@mantine/core';
 import { formatBytes } from '@dashboard/core';
 
 import { type DownloadState, stateColorMap } from './downloads-colors';
+import classes from '../../components/tables.module.css';
 
 interface TorrentNameCellProps {
   name: string;
@@ -67,7 +68,7 @@ export function TorrentNameCell({ name, state, size, progress, category }: Torre
             flexShrink: 0,
           }}
         />
-        <Text size="sm" truncate fw={500}>
+        <Text size="sm" truncate fw={500} className={classes.name}>
           {name}
         </Text>
       </Group>

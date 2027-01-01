@@ -34,6 +34,7 @@ export function MediaReleasesBase({ groups, error }: MediaReleasesBaseProps) {
           <EmptyState
             icon={<IconPhoto size={36} />}
             filtered={false}
+            hint={groups.length === 0 ? 'No media server connected. Add one in Settings.' : 'Nothing new yet'}
             error={failedAttempt
               ? { message: failedAttempt.status.attempt.reason, reason: failedAttempt.status.attempt.reason }
               : (error ?? null)

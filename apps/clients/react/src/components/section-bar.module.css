@@ -1,0 +1,7 @@
+/* Fingers need a larger target than the pointer. */
+@media (pointer: coarse) {
+  .bar button {
+    min-width: 40px;
+    min-height: 40px;
+  }
+}

@@ -1,0 +1,52 @@
+/* Columns drop by the width of their own panel, so tables never scroll sideways. */
+.frame {
+  container-type: inline-size;
+}
+
+.frame td {
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+@media (max-height: 800px) {
+  .frame th,
+  .frame td {
+    padding-block: 4px;
+  }
+}
+
+@container (max-width: 799px) {
+  .wide {
+    display: none;
+  }
+}
+
+@container (max-width: 599px) {
+  .mid {
+    display: none;
+  }
+}
+
+/* Phone width: the name is what identifies a row, so it wraps and the extras give way. */
+@container (max-width: 479px) {
+  .tight {
+    display: none;
+  }
+
+  .frame th.progress {
+    width: 64px;
+  }
+
+  .bar {
+    display: none;
+  }
+
+  .name {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+}

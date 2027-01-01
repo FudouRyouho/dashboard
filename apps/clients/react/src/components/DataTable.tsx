@@ -2,6 +2,8 @@ import type { CSSProperties, ReactNode } from 'react';
 import { Group, Table, UnstyledButton } from '@mantine/core';
 import { IconArrowDown, IconArrowUp } from '@tabler/icons-react';
 
+import classes from './tables.module.css';
+
 /**
  * Column config for a DataTable. `key: null` marks a non-sortable column (e.g. Host).
  */
@@ -9,6 +11,8 @@ export interface DataTableColumn<TSortKey extends string> {
   key: TSortKey | null;
   label: string;
   w?: number;
+  /** Narrowest panel class that still shows the column; its cells need the same class. */
+  className?: string;
 }
 
 export interface DataTableSort<TSortKey extends string> {
@@ -23,8 +27,6 @@ interface DataTableProps<TSortKey extends string> {
   onSortChange: (sort: DataTableSort<TSortKey>) => void;
   /** Already-keyed row elements (each renders its own Table.Tr). */
   children: ReactNode;
-  /** Optional horizontal floor. Downloads needs it (7 columns); Docker does not. */
-  minWidth?: number;
   /** Pass through to the scroll container — the section owns the growth. */
   style?: CSSProperties;
 }
@@ -45,7 +47,6 @@ export function DataTable<TSortKey extends string>({
   sort,
   onSortChange,
   children,
-  minWidth,
   style,
 }: DataTableProps<TSortKey>) {
   const toggle = (key: TSortKey) =>
@@ -57,6 +58,7 @@ export function DataTable<TSortKey extends string>({
 
   return (
     <div
+      className={classes.frame}
       style={{
         height: '100%',
         overflow: 'auto',
@@ -65,7 +67,7 @@ export function DataTable<TSortKey extends string>({
         ...style,
       }}
     >
-      <Table stickyHeader highlightOnHover verticalSpacing="xs" layout="fixed" miw={minWidth}>
+      <Table stickyHeader highlightOnHover verticalSpacing="xs" layout="fixed">
         <Table.Thead>
           <Table.Tr>
             {columns.map((column) => {
@@ -86,6 +88,7 @@ export function DataTable<TSortKey extends string>({
                 <Table.Th
                   key={column.label}
                   w={column.w}
+                  className={column.className}
                   aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}
                   style={{ userSelect: 'none' }}
                 >

@@ -13,6 +13,7 @@ import {
 import { formatTimeRemaining } from './format';
 import { TorrentNameCell } from './TorrentNameCell';
 import { onRowMenuKey } from '../../components/row-menu';
+import classes from '../../components/tables.module.css';
 
 export type DownloadsTableRow = DownloadClientItem & { clientIndex: number };
 
@@ -63,19 +64,19 @@ export function TorrentRow({ item, onContextMenu }: TorrentRowProps) {
         <ProgressCell state={item.state} progress={item.progress} />
       </Table.Td>
 
-      <Table.Td>
+      <Table.Td className={classes.wide}>
         <Text size="sm">{formatBytes(item.size)}</Text>
       </Table.Td>
 
-      <Table.Td>
+      <Table.Td className={classes.mid}>
         <SpeedCell speed={item.downSpeed} direction="down" />
       </Table.Td>
 
-      <Table.Td>
+      <Table.Td className={classes.wide}>
         <SpeedCell speed={item.upSpeed} direction="up" />
       </Table.Td>
 
-      <Table.Td>
+      <Table.Td className={classes.mid}>
         <Text size="sm">{formatTimeRemaining(item.time)}</Text>
       </Table.Td>
 
@@ -99,6 +100,7 @@ function ProgressCell({ state, progress }: { state: DownloadState; progress: num
         color={progressColor(state, progress)}
         size="sm"
         style={{ flex: 1 }}
+        className={classes.bar}
       />
     </Group>
   );

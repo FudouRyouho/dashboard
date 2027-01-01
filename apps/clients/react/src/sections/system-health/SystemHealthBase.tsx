@@ -3,6 +3,7 @@ import { IconHeart } from '@tabler/icons-react';
 
 import type { ServerMetrics } from '@dashboard/contracts';
 import { EmptyState } from '../../components/EmptyState';
+import { realDisks } from '../../data/insights';
 
 import { DiskUsageList } from './DiskUsageList';
 import { MetricBars } from './MetricBars';
@@ -11,14 +12,18 @@ import { SensorList } from './SensorList';
 import classes from './health.module.css';
 
 interface SystemHealthBaseProps {
-  metrics: ServerMetrics[];
+  metrics: (ServerMetrics & { integrationName: string })[];
   error?: { message: string; reason?: string } | null;
 }
 
 export function SystemHealthBase({ metrics, error }: SystemHealthBaseProps) {
   if (metrics.length === 0) {
     return (
-      <EmptyState icon={<IconHeart size={36} />} filtered={false} error={error} />
+      <EmptyState
+        icon={<IconHeart size={36} />}
+        hint="No server monitored. Add Prometheus in Settings."
+        error={error}
+      />
     );
   }
 
@@ -33,13 +38,18 @@ export function SystemHealthBase({ metrics, error }: SystemHealthBaseProps) {
   );
 }
 
-function ServerMetricsCard({ metric }: { metric: ServerMetrics }) {
+function ServerMetricsCard({ metric }: { metric: SystemHealthBaseProps['metrics'][number] }) {
   return (
     <article className={classes.card}>
       <Group justify="space-between" gap="xs" mb={4} wrap="nowrap">
-        <Text component="h3" fw={600} size="md" m={0} truncate title={metric.server}>
-          {metric.server}
-        </Text>
+        <Group gap={8} wrap="nowrap" miw={0} align="baseline">
+          <Text component="h3" fw={600} size="md" m={0} truncate title={metric.integrationName}>
+            {metric.integrationName}
+          </Text>
+          <Text size="xs" c="dimmed" truncate title={metric.server}>
+            {metric.server}
+          </Text>
+        </Group>
         <Badge size="xs" color="green">
           Online
         </Badge>
@@ -47,7 +57,7 @@ function ServerMetricsCard({ metric }: { metric: ServerMetrics }) {
 
       <div className={classes.blocks}>
         <MetricBars metric={metric} />
-        <DiskUsageList disks={metric.disks} />
+        <DiskUsageList disks={realDisks(metric.disks)} />
         <NetworkInterfacesList network={metric.network} />
         <SensorList sensors={metric.sensors} />
       </div>

@@ -1,10 +1,12 @@
 import type { MouseEvent } from 'react';
 import { Avatar, Badge, Group, Table, Text, Tooltip } from '@mantine/core';
+import { IconAlertTriangle } from '@tabler/icons-react';
 
 import { containerStateColorMap, containerStateLabel, rowBgAlpha } from './docker-colors';
 import { formatTimeAgo, getContainerIcon } from './docker-format';
 import type { DockerContainerEntry } from './types';
 import { onRowMenuKey } from '../../components/row-menu';
+import classes from '../../components/tables.module.css';
 
 interface DockerContainerRowProps {
   container: DockerContainerEntry;
@@ -52,7 +54,7 @@ export function DockerContainerRow({ container, onContextMenu }: DockerContainer
             {getContainerIcon(container.Image)}
           </Avatar>
           <Tooltip label={container.Names.join(', ')} withArrow>
-            <Text size="sm" truncate fw={500}>
+            <Text size="sm" truncate fw={500} className={classes.name}>
               {name}
             </Text>
           </Tooltip>
@@ -60,18 +62,25 @@ export function DockerContainerRow({ container, onContextMenu }: DockerContainer
       </Table.Td>
 
       <Table.Td>
-        <Badge size="xs" variant="light" color={stateColor}>
-          {stateLabel}
-        </Badge>
+        <Group gap={4} wrap="nowrap">
+          <Badge size="xs" variant="light" color={stateColor}>
+            {stateLabel}
+          </Badge>
+          {container.Health?.Status === 'unhealthy' && (
+            <Tooltip label="Unhealthy" withArrow>
+              <IconAlertTriangle size={14} color="var(--mantine-color-red-6)" aria-label="Unhealthy" />
+            </Tooltip>
+          )}
+        </Group>
       </Table.Td>
 
-      <Table.Td>
+      <Table.Td className={classes.wide}>
         <Text size="xs" truncate maw={140}>
           {container.serverName}
         </Text>
       </Table.Td>
 
-      <Table.Td>
+      <Table.Td className={classes.mid}>
         <Tooltip label={container.Image} multiline w={260} withArrow>
           <Text size="xs" truncate maw={180}>
             {image}
@@ -79,11 +88,11 @@ export function DockerContainerRow({ container, onContextMenu }: DockerContainer
         </Tooltip>
       </Table.Td>
 
-      <Table.Td>
+      <Table.Td className={classes.wide}>
         <Text size="xs">{formatTimeAgo(container.Created)}</Text>
       </Table.Td>
 
-      <Table.Td>
+      <Table.Td className={classes.tight}>
         <Text size="xs" c="dimmed" truncate maw={130}>
           {container.Status}
         </Text>

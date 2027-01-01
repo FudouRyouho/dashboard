@@ -12,7 +12,7 @@
 
 /* A lone server spans the whole row, so its blocks sit side by side. */
 .blocks {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
 }
 
 .card,
@@ -35,4 +35,19 @@
   grid-template-columns: 40px minmax(0, 1fr) 56px;
   align-items: center;
   gap: 8px;
+}
+
+/* Short screens keep one line per item, so a server fits without scrolling. */
+@media (min-width: 768px) and (max-height: 800px) {
+  .card {
+    padding: 4px 8px;
+  }
+
+  .item {
+    padding: 1px 6px;
+  }
+
+  .detail {
+    display: none;
+  }
 }

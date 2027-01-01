@@ -38,7 +38,7 @@ export function DiskUsageList({ disks }: { disks: ServerMetrics['disks'] }) {
             color={progressColor(disk.usagePercent ?? 0)}
             aria-label={`${disk.mountpoint} usage`}
           />
-          <Group justify="space-between" gap="xs">
+          <Group className={classes.detail} justify="space-between" gap="xs">
             <Text size="xs" c="dimmed">
               Used: {formatBytes(disk.totalBytes && disk.availableBytes ? disk.totalBytes - disk.availableBytes : 0)}
             </Text>

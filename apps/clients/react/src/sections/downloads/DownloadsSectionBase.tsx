@@ -5,6 +5,7 @@ import { IconDownload, IconFilter, IconUpload } from '@tabler/icons-react';
 import type { DownloadClientJobsWithIntegration } from '@dashboard/contracts';
 import { formatByteRate } from '@dashboard/core';
 import { EmptyState } from '../../components/EmptyState';
+import { downloadProblems } from '../../data/insights';
 import { isFilterActive } from '../../components/filter-selection';
 import { FilterSurface } from '../../components/FilterSurface';
 import { SectionBar } from '../../components/SectionBar';
@@ -80,12 +81,23 @@ export function DownloadsSectionBase({ clients, error }: DownloadsSectionBasePro
     [clients],
   );
 
+  const problems = downloadProblems(clients);
+
   const closeContextMenu = () => setContextMenu(null);
 
   return (
     <Flex direction="column" gap="sm" style={{ minHeight: 0, height: '100%' }}>
       {visibleItems.length === 0 ? (
-        <EmptyState icon={<IconDownload size={36} />} filtered={filtered || search !== ''} error={error} />
+        <EmptyState
+          icon={<IconDownload size={36} />}
+          filtered={filtered || search !== ''}
+          hint={
+            clients.length === 0
+              ? 'No download client connected. Add one in Settings.'
+              : 'No downloads'
+          }
+          error={error}
+        />
       ) : (
         <DownloadTable
           items={visibleItems}
@@ -122,6 +134,20 @@ export function DownloadsSectionBase({ clients, error }: DownloadsSectionBasePro
                 <Text size="xs" fw={600} c="green">
                   <IconUpload size={10} style={{ verticalAlign: 'middle', marginRight: 2 }} />
                   {formatByteRate(totalUpSpeed)}
+                </Text>
+              </Tooltip>
+            )}
+            {problems.errors > 0 && (
+              <Tooltip label="Downloads with errors" withArrow>
+                <Text size="xs" fw={600} c="red">
+                  {problems.errors} error{problems.errors > 1 ? 's' : ''}
+                </Text>
+              </Tooltip>
+            )}
+            {problems.stalled > 0 && (
+              <Tooltip label="Downloads waiting for peers" withArrow>
+                <Text size="xs" fw={600} c="orange">
+                  {problems.stalled} stalled
                 </Text>
               </Tooltip>
             )}

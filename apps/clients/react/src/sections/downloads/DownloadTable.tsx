@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react';
 import type { DownloadClientItem } from '@dashboard/contracts';
 
 import { DataTable, type DataTableColumn, type DataTableSort } from '../../components/DataTable';
-import { TABLE_MIN_WIDTH } from '../../constants/table';
+import classes from '../../components/tables.module.css';
 import { TorrentRow, type DownloadsTableRow } from './TorrentRow';
 
 /**
@@ -23,11 +23,11 @@ export type DownloadsSort = DataTableSort<DownloadsSortKey>;
 
 const COLUMNS: DataTableColumn<DownloadsSortKey>[] = [
   { key: 'name', label: 'Name' },
-  { key: 'progress', label: 'Progress', w: 120 },
-  { key: 'size', label: 'Size', w: 80 },
-  { key: 'downSpeed', label: 'Down', w: 90 },
-  { key: 'upSpeed', label: 'Up', w: 90 },
-  { key: 'time', label: 'ETA', w: 80 },
+  { key: 'progress', label: 'Progress', w: 120, className: classes.progress },
+  { key: 'size', label: 'Size', w: 90, className: classes.wide },
+  { key: 'downSpeed', label: 'Down', w: 100, className: classes.mid },
+  { key: 'upSpeed', label: 'Up', w: 100, className: classes.wide },
+  { key: 'time', label: 'ETA', w: 60, className: classes.mid },
   { key: 'state', label: 'State', w: 90 },
 ];
 
@@ -53,7 +53,6 @@ export function DownloadTable({ items, sort, onSortChange, onContextMenu, style 
       columns={COLUMNS}
       sort={sort}
       onSortChange={onSortChange}
-      minWidth={TABLE_MIN_WIDTH.downloads}
       style={style}
     >
       {items.map((item) => (
