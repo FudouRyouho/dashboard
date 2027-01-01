@@ -1,5 +1,5 @@
 import type { CalendarResult } from '@dashboard/contracts';
-import { toLocalDay } from '@dashboard/core';
+import { splitMultiDayEvents, toLocalDay } from '@dashboard/core';
 
 /** Sonarr names the episode in `title` and the series in `subtitle`; the series is what tells them apart. */
 function names(kind: string, title: string, subtitle: string | null) {
@@ -17,10 +17,12 @@ export interface UpcomingEvent {
   kind: string;
 }
 
-/** Events from `today` on, across every source, soonest first. */
+/** Events from `today` on, across every source, soonest first; a multi-day one appears once. */
 export function upcomingEvents(groups: CalendarResult[], today: string): UpcomingEvent[] {
   return groups
-    .flatMap((group) => group.events.map((event) => ({ event, kind: group.integration.kind })))
+    .flatMap((group) =>
+      splitMultiDayEvents(group.events).map((event) => ({ event, kind: group.integration.kind })),
+    )
     .sort((a, b) => Date.parse(a.event.startDate) - Date.parse(b.event.startDate))
     .map(({ event: { id, title, subtitle, startDate }, kind }) => ({
       id,
@@ -28,5 +30,6 @@ export function upcomingEvents(groups: CalendarResult[], today: string): Upcomin
       kind,
       day: toLocalDay(startDate),
     }))
-    .filter((event) => event.day >= today);
+    .filter((event) => event.day >= today)
+    .filter((event, i, all) => all.findIndex((other) => other.id === event.id) === i);
 }

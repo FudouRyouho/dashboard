@@ -21,6 +21,23 @@ describe('upcomingEvents', () => {
     ]);
   });
 
+  it('keeps a running multi-day event, once, on today', () => {
+    const running = {
+      integration: { kind: 'radarr' },
+      events: [
+        {
+          id: 'running',
+          title: 'Running',
+          subtitle: null,
+          startDate: '2026-12-30T10:00:00Z',
+          endDate: '2027-01-03T10:00:00Z',
+        },
+      ],
+    } as unknown as CalendarResult;
+
+    expect(upcomingEvents([running], '2027-01-01').map((e) => e.day)).toEqual(['2027-01-01']);
+  });
+
   it('leads with the series for Sonarr and with the movie for Radarr', () => {
     const named = (kind: string, title: string, subtitle: string) =>
       ({
