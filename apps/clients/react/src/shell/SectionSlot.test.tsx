@@ -1,0 +1,39 @@
+// @vitest-environment happy-dom
+import { screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+
+import type { Polled } from '../data/usePolled';
+import { renderUi } from '../test/dom';
+import { SectionSlot } from './SectionSlot';
+
+const state = (over: Partial<Polled<unknown>>) =>
+  ({ data: [], error: null, loading: false, ...over }) as Polled<unknown>;
+
+const slot = (value: Polled<unknown>, failed?: string[]) => (
+  <SectionSlot title="Downloads" state={value} failed={failed}>
+    content
+  </SectionSlot>
+);
+
+describe('SectionSlot', () => {
+  it('shows a loader until the first answer', () => {
+    renderUi(slot(state({ data: null, loading: true })));
+
+    expect(screen.getByLabelText('Loading')).toBeTruthy();
+    expect(screen.queryByText('content')).toBeNull();
+  });
+
+  it('names the sources that failed while others answered', () => {
+    renderUi(slot(state({}), ['Sonarr']));
+
+    expect(screen.getByLabelText('Could not refresh: Sonarr').textContent).toBe('1 source failing');
+  });
+
+  it('keeps the failed sources when the data is also out of date', () => {
+    renderUi(slot(state({ error: { message: 'Server unreachable' } }), ['Sonarr']));
+
+    expect(
+      screen.getByLabelText('Server unreachable. Could not refresh: Sonarr').textContent,
+    ).toBe('Not updating');
+  });
+});
