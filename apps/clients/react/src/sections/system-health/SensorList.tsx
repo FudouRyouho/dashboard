@@ -1,50 +1,34 @@
-import { Badge, Box, Divider, Group, Stack, Text, Tooltip } from '@mantine/core';
-import { IconDeviceMobile, IconThermometer } from '@tabler/icons-react';
+import { Badge, Group, Stack, Text } from '@mantine/core';
 
 import type { ServerMetrics } from '@dashboard/contracts';
 
 import { formatTemp } from './format';
-import { progressColor } from './health-colors';
+import classes from './health.module.css';
 
 /** Renders nothing when the list is empty. */
 export function SensorList({ sensors }: { sensors: ServerMetrics['sensors'] }) {
   if (sensors.length === 0) return null;
 
   return (
-    <Box mt="sm">
-      <Divider my="xs" />
+    <Stack gap={4}>
       <Text size="xs" fw={600} c="dimmed">
         Sensors
       </Text>
-      <Stack gap="xs" mt="xs">
-        {sensors.map((sensor) => (
-          <Box
-            key={sensor.sensorId}
-            p="xs"
-            style={{ border: '1px solid var(--mantine-color-default-border)', borderRadius: 'md' }}
-          >
-            <Group justify="space-between">
-              <Group gap="xs">
-                <IconDeviceMobile size={14} color="dimmed" />
-                <Text size="xs" fw={500}>
-                  {sensor.sensorId}
-                </Text>
-                <Badge size="xs" variant="light" color="gray">
-                  {sensor.chip}
-                </Badge>
-              </Group>
-              <Tooltip label="Temperature" withArrow>
-                <Badge variant="light" color={progressColor((sensor.tempCelsius ?? 0) / 100 * 100)}>
-                  <Group gap={4}>
-                    <IconThermometer size={12} />
-                    <Text size="xs">{formatTemp(sensor.tempCelsius)}</Text>
-                  </Group>
-                </Badge>
-              </Tooltip>
-            </Group>
-          </Box>
-        ))}
-      </Stack>
-    </Box>
+      {sensors.map((sensor) => (
+        <Group key={sensor.sensorId} className={classes.item} justify="space-between" gap="xs" wrap="nowrap">
+          <Group gap="xs" wrap="nowrap" miw={0}>
+            <Text size="xs" fw={500} truncate title={sensor.sensorId}>
+              {sensor.sensorId}
+            </Text>
+            {!sensor.sensorId.startsWith(sensor.chip) && (
+              <Badge size="xs" variant="light" color="gray">
+                {sensor.chip}
+              </Badge>
+            )}
+          </Group>
+          <Text size="xs">{formatTemp(sensor.tempCelsius)}</Text>
+        </Group>
+      ))}
+    </Stack>
   );
 }

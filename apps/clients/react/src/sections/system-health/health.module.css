@@ -1,0 +1,38 @@
+/* Card and block grids follow design/dashboard-layout/01-layout-blocks.html */
+.cards,
+.blocks {
+  display: grid;
+  gap: 8px;
+  align-items: start;
+}
+
+.cards {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+}
+
+/* A lone server spans the whole row, so its blocks sit side by side. */
+.blocks {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+}
+
+.card,
+.item {
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+  min-width: 0;
+}
+
+.card {
+  padding: 8px;
+}
+
+.item {
+  padding: 4px 6px;
+}
+
+.meter {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 56px;
+  align-items: center;
+  gap: 8px;
+}
