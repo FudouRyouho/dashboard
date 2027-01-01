@@ -69,6 +69,44 @@ describe('downloads section', () => {
     expect(screen.getByText('1/3')).toBeTruthy();
   });
 
+  it('opens the row menu with a tap, with the torrent card inside', async () => {
+    const { user } = renderUi(<DownloadsSectionBase clients={clients} />);
+
+    await user.pointer({
+      keys: '[TouchA]',
+      target: screen.getAllByRole('row')[1]!,
+    });
+
+    const menu = await screen.findByRole('menu');
+    expect(within(menu).getByText('Size')).toBeTruthy();
+    expect(within(menu).getByText('State')).toBeTruthy();
+  });
+
+  it('does not open the row menu with a plain mouse click', async () => {
+    const { user } = renderUi(<DownloadsSectionBase clients={clients} />);
+
+    await user.click(screen.getAllByRole('row')[1]!);
+
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+
+  it('shows the torrent card in the menu opened from the keyboard, not with the mouse', async () => {
+    const { user } = renderUi(<DownloadsSectionBase clients={clients} />);
+    const row = screen.getAllByRole('row')[1]!;
+
+    await user.pointer({ keys: '[MouseRight]', target: row });
+    expect(
+      within(await screen.findByRole('menu')).queryByText('Size'),
+    ).toBeNull();
+    await user.keyboard('{Escape}');
+
+    row.focus();
+    await user.keyboard('{Enter}');
+    expect(
+      within(await screen.findByRole('menu')).getByText('Size'),
+    ).toBeTruthy();
+  });
+
   it('opens the row menu from the keyboard and returns focus on Escape', async () => {
     const { user } = renderUi(<DownloadsSectionBase clients={clients} />);
     const row = screen.getAllByRole('row')[1]!;

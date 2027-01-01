@@ -44,6 +44,7 @@ interface DownloadTableProps {
     y: number;
     item: DownloadClientItem;
     clientIndex: number;
+    withCard: boolean;
   }) => void;
 }
 

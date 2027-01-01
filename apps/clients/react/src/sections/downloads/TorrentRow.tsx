@@ -12,7 +12,7 @@ import {
 } from './downloads-colors';
 import { formatTimeRemaining } from './format';
 import { TorrentNameCell } from './TorrentNameCell';
-import { onRowMenuKey } from '../../components/row-menu';
+import { onRowMenuKey, usePressPointer } from '../../components/row-menu';
 import classes from '../../components/tables.module.css';
 
 export type DownloadsTableRow = DownloadClientItem & { clientIndex: number };
@@ -25,29 +25,31 @@ interface TorrentRowProps {
     y: number;
     item: DownloadClientItem;
     clientIndex: number;
+    withCard: boolean;
   }) => void;
 }
 
 export function TorrentRow({ item, onContextMenu }: TorrentRowProps) {
+  const press = usePressPointer();
+  const openMenu = (x: number, y: number, withCard: boolean) =>
+    onContextMenu({ x, y, item, clientIndex: item.clientIndex, withCard });
+
   return (
     <Table.Tr
       tabIndex={0}
       aria-haspopup="menu"
-      onKeyDown={(e) =>
-        onRowMenuKey(e, (x, y) => onContextMenu({ x, y, item, clientIndex: item.clientIndex }))
-      }
+      onKeyDown={(e) => onRowMenuKey(e, (x, y) => openMenu(x, y, true))}
+      onPointerDown={press.onPointerDown}
+      onClick={(e) => {
+        if (press.take().touch) openMenu(e.clientX, e.clientY, true);
+      }}
       style={{
         backgroundColor: rowBgAlpha[item.state],
         cursor: 'context-menu',
       }}
       onContextMenu={(e) => {
         e.preventDefault();
-        onContextMenu({
-          x: e.clientX,
-          y: e.clientY,
-          item,
-          clientIndex: item.clientIndex,
-        });
+        openMenu(e.clientX, e.clientY, !press.take().mouse);
       }}
     >
       <Table.Td>
