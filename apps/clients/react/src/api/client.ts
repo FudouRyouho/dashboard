@@ -12,6 +12,7 @@ import type {
   IntegrationOutput,
   MediaReleasesResult,
   SystemHealthEntry,
+  UpsertIntegrationInput,
 } from '@dashboard/contracts';
 
 const TRPC_URL = '/trpc';
@@ -23,7 +24,15 @@ const TRPC_URL = '/trpc';
 export function defaultCalendarRange(): { start: string; end: string } {
   const now = new Date();
   const start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-  const end = new Date(now.getFullYear(), now.getMonth() + 2, 0, 23, 59, 59, 999);
+  const end = new Date(
+    now.getFullYear(),
+    now.getMonth() + 2,
+    0,
+    23,
+    59,
+    59,
+    999,
+  );
   return {
     start: start.toISOString(),
     end: end.toISOString(),
@@ -61,18 +70,26 @@ async function callProcedure<TData>(
   const options: RequestInit = {
     method: isQuery ? 'GET' : 'POST',
     headers: isQuery ? {} : { 'Content-Type': 'application/json' },
-    body: isQuery ? undefined : JSON.stringify({ input, json: input, method: 'mutation' }),
+    body: isQuery ? undefined : JSON.stringify(input),
   };
 
   const response = await fetch(url, options);
 
   if (!response.ok) {
-    const err = new Error(`tRPC request failed: ${response.status} ${response.statusText}`);
+    // tRPC puts the reason of a refused request in the body.
+    const body = (await response.json().catch(() => null)) as {
+      error?: { message?: string };
+    } | null;
+    const err = new Error(
+      body?.error?.message ??
+        `tRPC request failed: ${response.status} ${response.statusText}`,
+    );
     console.debug('[tRPC] %s %s → %s', method, path, err.message);
     throw err;
   }
 
-  const data = (await response.json()) as TRPCResponseError | TRPCResponseSuccess<TData>;
+  const data = (await response.json()) as
+    TRPCResponseError | TRPCResponseSuccess<TData>;
 
   if ('error' in data.result) {
     const { code, message } = data.result.error;
@@ -92,7 +109,11 @@ export const fetchHealth = () => callProcedure<{ status: string }>('health');
 export const fetchCalendarEvents = (params?: {
   start?: string;
   end?: string;
-}) => callProcedure<CalendarResult[]>('calendar.getEvents', params ?? defaultCalendarRange());
+}) =>
+  callProcedure<CalendarResult[]>(
+    'calendar.getEvents',
+    params ?? defaultCalendarRange(),
+  );
 
 // ─── Media Releases ──────────────────────────────────────────
 export const fetchMediaReleases = () =>
@@ -100,14 +121,19 @@ export const fetchMediaReleases = () =>
 
 // ─── Downloads ───────────────────────────────────────────────
 export const fetchDownloads = () =>
-  callProcedure<DownloadClientJobsWithIntegration[]>('downloads.getAllJobs', {});
+  callProcedure<DownloadClientJobsWithIntegration[]>(
+    'downloads.getAllJobs',
+    {},
+  );
 
 // ─── Docker ──────────────────────────────────────────────────
 export const fetchDockerContainers = () =>
   callProcedure<DockerContainersResult[]>('docker.getContainers');
 
 export const fetchDockerContainerList = (integrationId: string) =>
-  callProcedure<DockerContainer[]>('docker.getContainerList', { integrationId });
+  callProcedure<DockerContainer[]>('docker.getContainerList', {
+    integrationId,
+  });
 
 export const fetchDockerContainerLogs = (params: {
   integrationId: string;
@@ -152,3 +178,9 @@ export const fetchSystemHealth = () =>
 // ─── Integrations ────────────────────────────────────────────
 export const fetchIntegrations = () =>
   callProcedure<IntegrationOutput[]>('integrations.list');
+
+export const upsertIntegration = (input: UpsertIntegrationInput) =>
+  callProcedure<IntegrationOutput>('integrations.upsert', input, 'mutation');
+
+export const deleteIntegration = (id: string) =>
+  callProcedure<void>('integrations.delete', { id }, 'mutation');

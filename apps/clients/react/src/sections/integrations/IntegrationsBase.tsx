@@ -3,12 +3,7 @@
  *
  * Public entry of the folder (convention C1): MainBody imports only this file.
  *
- * The server already exposes integrations.list/get/upsert/delete
- * (`apps/server/src/routers/integrations.ts:12-57`); the data shape is
- * `integrationOutputSchema` (`packages/contracts/src/integrations.ts:82-91`).
- * Today the UI EMULATES the write path with local state so the section stops
- * lying: every field the contract has is editable, every button does
- * something real, and no disabled button claims a reason that is false.
+ * Adds, edits and deletes integrations through the server.
  *
  * Security rule: credentials (apiKey/username/password) are NEVER rendered —
  * only their presence ("API key set" / "Credentials set").
@@ -23,30 +18,47 @@ import {
   SimpleGrid,
   Text,
 } from '@mantine/core';
-import {
-  IconFilter,
-  IconPlugX,
-} from '@tabler/icons-react';
+import { IconFilter, IconPlus, IconPlugX } from '@tabler/icons-react';
 import { integrationDefs } from '@dashboard/definitions';
+import { integrationKinds, secretRequirements } from '@dashboard/contracts';
 
 import type { IntegrationOutput } from '@dashboard/contracts';
 import { EmptyState } from '../../components/EmptyState';
-import { assertIntegrationsMockValid } from '../../mock/integrations.mock';
 
 import { IntegrationCard } from './IntegrationCard';
+import {
+  IntegrationEditModal,
+  type IntegrationDraft,
+} from './IntegrationEditModal';
 import { useIntegrationsState } from './useIntegrationsState';
+
+function newDraft(kind: IntegrationOutput['kind']): IntegrationDraft {
+  return {
+    id: `${kind}-${Date.now().toString(36)}`,
+    kind,
+    name: integrationDefs[kind].name,
+    url: '',
+    externalUrl: null,
+    port: null,
+  };
+}
 
 interface IntegrationsBaseProps {
   integrations: IntegrationOutput[];
   error?: { message: string; reason?: string } | null;
 }
 
-export function IntegrationsBase({ integrations, error }: IntegrationsBaseProps) {
-  if (typeof import.meta !== "undefined" && import.meta.env?.DEV) assertIntegrationsMockValid();
+export function IntegrationsBase({
+  integrations,
+  error,
+}: IntegrationsBaseProps) {
   const { rows, upsert, remove } = useIntegrationsState(integrations);
 
-  const [kindFilter, setKindFilter] = useState<IntegrationOutput['kind'] | null>(null);
+  const [kindFilter, setKindFilter] = useState<
+    IntegrationOutput['kind'] | null
+  >(null);
   const kinds = [...new Set(rows.map((i) => i.kind))].sort();
+  const [draft, setDraft] = useState<IntegrationDraft | null>(null);
   const visible = kindFilter ? rows.filter((i) => i.kind === kindFilter) : rows;
 
   return (
@@ -59,28 +71,55 @@ export function IntegrationsBase({ integrations, error }: IntegrationsBaseProps)
             {visible.length}
           </Badge>
         </Group>
-        <Menu shadow="md" width={180} closeOnItemClick>
-          <Menu.Target>
-            <ActionIcon variant="subtle" color="gray" aria-label="Filter by kind">
-              <IconFilter size={16} stroke={1.5} />
-            </ActionIcon>
-          </Menu.Target>
-          <Menu.Dropdown>
-            <Menu.Item onClick={() => setKindFilter(null)} variant={kindFilter === null ? 'filled' : 'subtle'}>
-              All kinds
-            </Menu.Item>
-            <Menu.Divider />
-            {kinds.map((kind) => (
-              <Menu.Item
-                key={kind}
-                onClick={() => setKindFilter(kind)}
-                variant={kindFilter === kind ? 'filled' : 'subtle'}
+        <Group gap={4} wrap="nowrap">
+          <Menu shadow="md" width={180} closeOnItemClick>
+            <Menu.Target>
+              <ActionIcon
+                variant="subtle"
+                color="gray"
+                aria-label="Add integration"
               >
-                {integrationDefs[kind].name}
+                <IconPlus size={16} stroke={1.5} />
+              </ActionIcon>
+            </Menu.Target>
+            <Menu.Dropdown>
+              {integrationKinds.map((kind) => (
+                <Menu.Item key={kind} onClick={() => setDraft(newDraft(kind))}>
+                  {integrationDefs[kind].name}
+                </Menu.Item>
+              ))}
+            </Menu.Dropdown>
+          </Menu>
+          <Menu shadow="md" width={180} closeOnItemClick>
+            <Menu.Target>
+              <ActionIcon
+                variant="subtle"
+                color="gray"
+                aria-label="Filter by kind"
+              >
+                <IconFilter size={16} stroke={1.5} />
+              </ActionIcon>
+            </Menu.Target>
+            <Menu.Dropdown>
+              <Menu.Item
+                onClick={() => setKindFilter(null)}
+                variant={kindFilter === null ? 'filled' : 'subtle'}
+              >
+                All kinds
               </Menu.Item>
-            ))}
-          </Menu.Dropdown>
-        </Menu>
+              <Menu.Divider />
+              {kinds.map((kind) => (
+                <Menu.Item
+                  key={kind}
+                  onClick={() => setKindFilter(kind)}
+                  variant={kindFilter === kind ? 'filled' : 'subtle'}
+                >
+                  {integrationDefs[kind].name}
+                </Menu.Item>
+              ))}
+            </Menu.Dropdown>
+          </Menu>
+        </Group>
       </Group>
 
       {visible.length === 0 ? (
@@ -101,6 +140,17 @@ export function IntegrationsBase({ integrations, error }: IntegrationsBaseProps)
             />
           ))}
         </SimpleGrid>
+      )}
+      {draft && (
+        <IntegrationEditModal
+          key={draft.id}
+          title={`Add ${integrationDefs[draft.kind].name}`}
+          opened
+          onClose={() => setDraft(null)}
+          integration={draft}
+          requiredSecrets={secretRequirements[draft.kind]}
+          onSave={upsert}
+        />
       )}
     </Card>
   );

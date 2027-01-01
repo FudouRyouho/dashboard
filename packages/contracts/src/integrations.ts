@@ -79,6 +79,10 @@ export const upsertIntegrationInputSchema = z.discriminatedUnion('kind', [
     .strict(),
 ]);
 
+export type UpsertIntegrationInput = z.infer<
+  typeof upsertIntegrationInputSchema
+>;
+
 export const integrationOutputSchema = z.object({
   id: z.string(),
   kind: z.enum(integrationKinds),
