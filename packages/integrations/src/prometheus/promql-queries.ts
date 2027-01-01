@@ -28,16 +28,28 @@ export const PROMETHEUS_QUERIES = {
   // CPU
   cpuUsage: {
     metric: NODE_EXPORTER_METRICS.CPU_TOTAL,
-    // CPU usage = 100 - avg(rate(idle)[5m])
-    // Group by instance, cpu, mode to get per-core data, then aggregate in TS
-    promql: `avg(rate(${NODE_EXPORTER_METRICS.CPU_IDLE}{mode="idle"}[5m])) by (instance, cpu) * 100`,
-    groupingLabels: ['instance', 'cpu'],
+    // One busy percentage per server: 100 minus the idle share of all cores over [5m].
+    promql: `100 - avg(rate(${NODE_EXPORTER_METRICS.CPU_IDLE}{mode="idle"}[5m])) by (instance) * 100`,
+    groupingLabels: ['instance'],
   },
 
   cpuTemperature: {
     metric: NODE_EXPORTER_METRICS.CPU_TEMPERATURE,
     promql: NODE_EXPORTER_METRICS.CPU_TEMPERATURE,
     groupingLabels: ['instance', 'chip', 'sensor'],
+  },
+
+  // Names that tell which temperature sensor belongs to the CPU
+  sensorLabels: {
+    metric: 'node_hwmon_sensor_label',
+    promql: 'node_hwmon_sensor_label',
+    groupingLabels: ['instance', 'chip', 'sensor'],
+  },
+
+  chipNames: {
+    metric: 'node_hwmon_chip_names',
+    promql: 'node_hwmon_chip_names',
+    groupingLabels: ['instance', 'chip'],
   },
 
   // Memory
