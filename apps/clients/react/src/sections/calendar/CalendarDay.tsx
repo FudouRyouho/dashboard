@@ -21,9 +21,9 @@ export function CalendarDay({ date, events, kindColor, disabled }: CalendarDayPr
   let textColor = 'gray'; // Weekday without events
 
   if (!isWeekend && !disabled)
-    textColor = 'white'; // Weekday with events
+    textColor = 'var(--mantine-color-bright)'; // Weekday with events
   else if (isWeekend && !disabled)
-    textColor = 'lime'; // Weekend with events
+    textColor = 'light-dark(var(--mantine-color-lime-9), var(--mantine-color-lime-5))'; // Weekend with events
   else if (isWeekend && disabled) textColor = 'green'; // Weekend without events
 
   return (
@@ -73,8 +73,7 @@ function NotificationIndicator({
   events: CalendarEvent[];
   kindColor?: string;
 }) {
-  // One dot per data type (episode/movie/other) + one for the source app.
-  // Final layout pending polish (decision: show both colors).
+  // The bar is split into one segment per color: source app and media types.
   const typeColors = [
     ...new Set(
       events
@@ -83,30 +82,13 @@ function NotificationIndicator({
     ),
   ];
   const colors = [...(kindColor ? [kindColor] : []), ...typeColors];
+  if (colors.length === 0) return null;
+
   return (
-    <Flex
-      w="80%"
-      align={'center'}
-      pos={'absolute'}
-      gap={3}
-      bottom={10}
-      left={'12.5%'}
-      p={0}
-      direction={'row'}
-      justify={'center'}
-    >
-      {colors.map((color: string) => {
-        return (
-          <Box
-            key={color}
-            bg={color}
-            h={8}
-            w={8}
-            p={0}
-            style={{ borderRadius: 999 }}
-          />
-        );
-      })}
+    <Flex w="70%" h={4} mx="auto" style={{ borderRadius: 999, overflow: 'hidden' }}>
+      {colors.map((color: string) => (
+        <Box key={color} bg={color} flex={1} />
+      ))}
     </Flex>
   );
 }

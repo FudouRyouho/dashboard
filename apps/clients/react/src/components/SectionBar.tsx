@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Box, Group } from '@mantine/core';
+import { Group } from '@mantine/core';
 
 interface SectionBarProps {
   /** Herramientas: sólo glyphos con tooltip. Sin texto, cero etiquetas. */
@@ -9,24 +9,15 @@ interface SectionBarProps {
 }
 
 /**
- * Las dos zonas de una section. Sin título: el contenido ya se identifica solo.
- * `tools` arriba (glyphos), `status` abajo (texto). Es la única franja de chrome de la card.
+ * Franja única de chrome de la card: primero `tools`, después `status`, en la misma fila.
  */
 export function SectionBar({ tools, status }: SectionBarProps) {
   if (!tools && !status) return null;
 
   return (
-    <Box style={{ borderTop: '1px solid var(--mantine-color-default-border)' }}>
-      {tools && (
-        <Group gap={4} px={8} py={4}>
-          {tools}
-        </Group>
-      )}
-      {status && (
-        <Group gap={8} px={8} py={4}>
-          {status}
-        </Group>
-      )}
-    </Box>
+    <Group gap={8} px={8} py={4} wrap="nowrap" style={{ borderTop: '1px solid var(--mantine-color-default-border)' }}>
+      {tools}
+      {status}
+    </Group>
   );
 }

@@ -46,36 +46,37 @@ export function DockerContainerContextMenu({
             <Menu.Label>
               {contextMenu.container.Names[0] || contextMenu.container.Id}
             </Menu.Label>
+            <Menu.Label>Not available yet</Menu.Label>
 
-            <Menu.Item leftSection={<IconFileText size={14} />} onClick={onClose}>
+            <Menu.Item leftSection={<IconFileText size={14} />} disabled>
               Logs
             </Menu.Item>
 
             <Menu.Divider />
 
-            <Menu.Item leftSection={<IconPlayerPlay size={14} />} color="green" onClick={onClose}>
+            <Menu.Item leftSection={<IconPlayerPlay size={14} />} color="green" disabled>
               Start
             </Menu.Item>
-            <Menu.Item leftSection={<IconPlayerStop size={14} />} color="red" onClick={onClose}>
+            <Menu.Item leftSection={<IconPlayerStop size={14} />} color="red" disabled>
               Stop
             </Menu.Item>
             <Menu.Item
               leftSection={<IconRotateClockwise size={14} />}
               color="orange"
-              onClick={onClose}
+              disabled
             >
               Restart
             </Menu.Item>
 
             <Menu.Divider />
 
-            <Menu.Item color="red" leftSection={<IconTrash size={14} />} onClick={onClose}>
+            <Menu.Item color="red" leftSection={<IconTrash size={14} />} disabled>
               Remove
             </Menu.Item>
 
             <Menu.Divider />
 
-            <Menu.Item leftSection={<IconCategoryPlus size={14} />} onClick={onClose}>
+            <Menu.Item leftSection={<IconCategoryPlus size={14} />} disabled>
               Add to Dashboard
             </Menu.Item>
           </Menu.Dropdown>

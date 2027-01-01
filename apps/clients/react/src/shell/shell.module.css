@@ -47,12 +47,14 @@
 
 .dl {
   grid-area: dl;
+  min-width: 0;
   min-height: 0;
   height: 100%;
 }
 
 .docker {
   grid-area: docker;
+  min-width: 0;
   min-height: 0;
   height: 100%;
 }

@@ -88,27 +88,28 @@ export function DownloadContextMenu({ contextMenu, onClose }: DownloadContextMen
             <Menu.Divider />
 
             {/* TODO: wire pause/resume/delete to downloads router mutations */}
+            <Menu.Label>Not available yet</Menu.Label>
             <Menu.Item
               leftSection={<IconPlayerPlay size={14} />}
               color="green"
-              onClick={onClose}
+              disabled
             >
               Resume
             </Menu.Item>
             <Menu.Item
               leftSection={<IconPlayerPause size={14} />}
               color="red"
-              onClick={onClose}
+              disabled
             >
               Pause
             </Menu.Item>
 
             <Menu.Divider />
 
-            <Menu.Item color="red" leftSection={<IconTrash size={14} />} onClick={onClose}>
+            <Menu.Item color="red" leftSection={<IconTrash size={14} />} disabled>
               Delete torrent
             </Menu.Item>
-            <Menu.Item color="red" leftSection={<IconTrashX size={14} />} onClick={onClose}>
+            <Menu.Item color="red" leftSection={<IconTrashX size={14} />} disabled>
               Delete torrent and files
             </Menu.Item>
           </Menu.Dropdown>

@@ -152,9 +152,11 @@ export function DockerSectionBase({ servers, error }: DockerSectionBaseProps) {
           </Tooltip>
         }
         status={
-          <Text size="xs" fw={600}>
-            {running}/{total} corriendo
-          </Text>
+          <Tooltip label="Running containers / total" withArrow>
+            <Text size="xs" fw={600}>
+              {running}/{total} running
+            </Text>
+          </Tooltip>
         }
       />
 
