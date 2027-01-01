@@ -33,6 +33,7 @@
 
 .cal {
   grid-area: cal;
+  position: relative;
   align-self: start;
   width: min(259px, 100%);
   height: 253px;
@@ -41,12 +42,14 @@
 
 .media {
   grid-area: media;
+  position: relative;
   min-height: 0;
   height: 253px;
 }
 
 .dl {
   grid-area: dl;
+  position: relative;
   min-width: 0;
   min-height: 0;
   height: 100%;
@@ -54,6 +57,7 @@
 
 .docker {
   grid-area: docker;
+  position: relative;
   min-width: 0;
   min-height: 0;
   height: 100%;
@@ -61,6 +65,7 @@
 
 .sys {
   grid-area: sys;
+  position: relative;
   min-height: 0;
   height: 100%;
 }

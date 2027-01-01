@@ -14,7 +14,7 @@ interface MediaReleasesBaseProps {
   error?: { message: string; reason?: string } | null;
 }
 
-export function MediaReleasesBase({ groups }: MediaReleasesBaseProps) {
+export function MediaReleasesBase({ groups, error }: MediaReleasesBaseProps) {
   const [imgDisplay] = useState<keyof MediaReleaseEvent['imageUrls']>('backdrop');
   const [showDescriptionTooltip] = useState(true);
   const [showType] = useState(true);
@@ -36,7 +36,7 @@ export function MediaReleasesBase({ groups }: MediaReleasesBaseProps) {
             filtered={false}
             error={failedAttempt
               ? { message: failedAttempt.status.attempt.reason, reason: failedAttempt.status.attempt.reason }
-              : null
+              : (error ?? null)
             }
           />
         ) : (
