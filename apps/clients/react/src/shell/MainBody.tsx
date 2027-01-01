@@ -3,6 +3,7 @@ import { VisuallyHidden } from '@mantine/core';
 import type { SystemHealthEntry } from '@dashboard/contracts';
 
 import { CalendarBase } from '../sections/calendar/CalendarBase';
+import { UpcomingList } from '../sections/calendar/UpcomingList';
 import { MediaReleasesBase } from '../sections/media-releases/MediaReleasesBase';
 import { DownloadsSectionBase } from '../sections/downloads/DownloadsSectionBase';
 import { DockerSectionBase } from '../sections/docker/DockerSectionBase';
@@ -49,7 +50,14 @@ export function MainBody({ view }: { view: View }) {
             state={calendar}
             failed={failedSources(calendar.data ?? [])}
           >
-            <CalendarBase groups={calendar.data ?? []} error={calendar.error} />
+            <div className={classes.agenda}>
+              <div className={classes.month}>
+                <CalendarBase groups={calendar.data ?? []} error={calendar.error} />
+              </div>
+              <div className={classes.upcoming}>
+                <UpcomingList groups={calendar.data ?? []} />
+              </div>
+            </div>
           </SectionSlot>
           <SectionSlot
             className={classes.media}

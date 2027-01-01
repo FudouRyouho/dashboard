@@ -57,6 +57,16 @@
   grid-area: media;
 }
 
+.agenda,
+.month {
+  height: 100%;
+}
+
+/* Phones have no room beside the calendar. */
+.upcoming {
+  display: none;
+}
+
 .dl {
   grid-area: dl;
 }
@@ -98,19 +108,45 @@
     grid-template-columns: repeat(6, minmax(0, 1fr));
     grid-template-rows: auto minmax(0, 3fr) minmax(0, 2fr);
     grid-template-areas:
-      'cal cal media media media media'
+      'cal cal cal cal media media'
       'dl dl dl docker docker docker'
       'sys sys sys sys sys sys';
   }
 
   .cal {
-    justify-self: start;
+    justify-self: stretch;
     align-self: start;
-    width: min(259px, 100%);
+    width: auto;
+  }
+
+  .agenda {
+    display: flex;
+    gap: 12px;
+  }
+
+  .month {
+    flex: 0 0 259px;
+  }
+
+  .upcoming {
+    display: block;
+    flex: 1;
+    min-width: 0;
+    padding-top: 4px;
   }
 
   .media {
     height: var(--cal-height);
+  }
+}
+
+/* Wide enough for calendar and list to sit above downloads, media above Docker. */
+@media (min-width: 1024px) and (min-height: 500px) {
+  .grid {
+    grid-template-areas:
+      'cal cal cal media media media'
+      'dl dl dl docker docker docker'
+      'sys sys sys sys sys sys';
   }
 }
 
