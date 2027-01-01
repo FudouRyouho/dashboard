@@ -8,8 +8,9 @@ function App() {
   const [view, setView] = useState<View>('Dashboard');
 
   return (
-    <div style={{ height: '100vh', display: 'flex', flexDirection: 'column' }}>
-      <AppShell header={{ height: 40 }} padding="sm" style={{ flex: 1, minHeight: 0 }}>
+    <div style={{ height: '100dvh', display: 'flex', flexDirection: 'column' }}>
+      <AppShell header={{ height: 40 }} padding="sm" style={{ flex: 1, minHeight: 0 }}
+        styles={{ main: { height: '100dvh', minHeight: 0 } }}>
         <AppShell.Header>
           <Header view={view} onViewChange={setView} />
         </AppShell.Header>

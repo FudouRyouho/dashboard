@@ -5,6 +5,7 @@ import { IconBrandDocker, IconFilter } from '@tabler/icons-react';
 
 import { isFilterActive } from '../../components/filter-selection';
 import { EmptyState } from '../../components/EmptyState';
+import { unhealthyContainers } from '../../data/insights';
 import { FilterSurface } from '../../components/FilterSurface';
 import { SectionBar } from '../../components/SectionBar';
 
@@ -119,6 +120,8 @@ export function DockerSectionBase({ servers, error }: DockerSectionBaseProps) {
     [servers],
   );
 
+  const unhealthy = unhealthyContainers(servers);
+
   const openContextMenu = (event: MouseEvent, container: DockerContainerEntry) =>
     setContextMenu({ x: event.clientX, y: event.clientY, container });
 
@@ -127,7 +130,14 @@ export function DockerSectionBase({ servers, error }: DockerSectionBaseProps) {
   return (
     <Flex direction="column" gap="sm" style={{ minHeight: 0, height: '100%' }}>
       {visibleContainers.length === 0 ? (
-        <EmptyState icon={<IconBrandDocker size={36} />} filtered={active} error={error} />
+        <EmptyState
+          icon={<IconBrandDocker size={36} />}
+          filtered={active}
+          hint={
+            servers.length === 0 ? 'No Docker host connected. Add one in Settings.' : 'No containers'
+          }
+          error={error}
+        />
       ) : (
         <DockerContainerTable
           containers={visibleContainers}
@@ -152,11 +162,20 @@ export function DockerSectionBase({ servers, error }: DockerSectionBaseProps) {
           </Tooltip>
         }
         status={
-          <Tooltip label="Running containers / total" withArrow>
-            <Text size="xs" fw={600}>
-              {running}/{total} running
-            </Text>
-          </Tooltip>
+          <>
+            <Tooltip label="Running containers / total" withArrow>
+              <Text size="xs" fw={600}>
+                {running}/{total} running
+              </Text>
+            </Tooltip>
+            {unhealthy > 0 && (
+              <Tooltip label="Containers failing their health check" withArrow>
+                <Text size="xs" fw={600} c="red">
+                  {unhealthy} unhealthy
+                </Text>
+              </Tooltip>
+            )}
+          </>
         }
       />
 

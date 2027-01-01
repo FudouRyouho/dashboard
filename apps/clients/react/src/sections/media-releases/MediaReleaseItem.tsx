@@ -148,14 +148,14 @@ function InfoDivider() {
 }
 
 /**
- * Formats a release date. es-AR hardcoded for now.
+ * Formats a release date in the interface language.
  * DEUDA: sin i18n en el cliente; si se agrega, tomar el locale de ahi.
  */
 function formatReleaseDate(value: string | null): string {
   if (!value) return '—';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '—';
-  return date.toLocaleDateString('es-AR', {
+  return date.toLocaleDateString('en-GB', {
     day: '2-digit',
     month: 'short',
     year: 'numeric',

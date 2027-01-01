@@ -28,6 +28,7 @@ import type {
 } from '@dashboard/contracts';
 
 import { IntegrationEditModal } from './IntegrationEditModal';
+import { integrationUrl } from './integration-url';
 
 interface IntegrationCardProps {
   integration: IntegrationOutput;
@@ -44,9 +45,7 @@ export function IntegrationCard({
   const [editOpen, setEditOpen] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
-  const url = integration.port
-    ? `${integration.url}:${integration.port}`
-    : integration.url;
+  const url = integrationUrl(integration.url, integration.port);
 
   return (
     <>

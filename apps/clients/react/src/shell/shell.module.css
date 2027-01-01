@@ -1,80 +1,179 @@
-.grid {
-  height: 100%;
-  /* base: apilado, scroll de página (aún sin snap-page). */
-  overflow: auto;
-  display: grid;
-  gap: var(--shell-gap, 12px);
-  grid-template-columns: 1fr;
-  grid-template-rows: auto;
-  grid-template-areas:
-    'cal'
-    'media'
-    'dl'
-    'docker'
-    'sys';
-}
-
+/*
+ * Same order at every size: calendar, media, downloads, Docker, system health.
+ * Block proportions come from design/dashboard-layout/01-layout-blocks.html.
+ * Default: one page per section, swiped sideways; only the panel scrolls.
+ */
 .wrapper {
   height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--shell-gap, 12px);
+  min-height: 0;
 }
 
-@media (min-width: 576px) {
-  .grid {
-    /* Block sizes come from design/dashboard-layout/01-layout-blocks.html */
-    overflow: hidden;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    grid-template-rows: auto minmax(0, 3fr) minmax(0, 2fr);
-    grid-template-areas:
-      'cal cal media media media media'
-      'dl dl dl docker docker docker'
-      'sys sys sys sys sys sys';
-  }
+/* `display` above would override the attribute that hides the inactive view. */
+.wrapper[hidden] {
+  display: none;
+}
+
+.grid {
+  --cal-height: 253px;
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  display: grid;
+  gap: var(--shell-gap, 12px);
+  grid-template-columns: repeat(4, 100%);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas:
+    'cal dl docker sys'
+    'media dl docker sys';
+}
+
+.cal,
+.media,
+.dl,
+.docker,
+.sys {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  scroll-snap-align: start;
 }
 
 .cal {
   grid-area: cal;
-  position: relative;
-  align-self: start;
-  width: min(259px, 100%);
-  height: 253px;
+  justify-self: center;
+  width: min(100%, 320px);
+  height: var(--cal-height);
   overflow: hidden;
 }
 
 .media {
   grid-area: media;
-  position: relative;
-  min-height: 0;
-  height: 253px;
+}
+
+.agenda,
+.month {
+  height: 100%;
+}
+
+/* Phones have no room beside the calendar. */
+.upcoming {
+  display: none;
 }
 
 .dl {
   grid-area: dl;
-  position: relative;
-  min-width: 0;
-  min-height: 0;
-  height: 100%;
 }
 
 .docker {
   grid-area: docker;
-  position: relative;
-  min-width: 0;
-  min-height: 0;
-  height: 100%;
 }
 
 .sys {
   grid-area: sys;
-  position: relative;
-  min-height: 0;
-  height: 100%;
 }
 
-/* Stacked view: the tables need a height of their own to show any row. */
-@media (max-width: 575px) {
-  .dl,
-  .docker,
-  .sys {
-    height: 320px;
+/* Short screens: a smaller calendar leaves rows for the tables. */
+@media (max-height: 800px) {
+  .grid {
+    --cal-height: 208px;
+    gap: 8px;
+  }
+}
+
+/* Landscape phone: calendar and media share the first page. */
+@media (max-height: 499px) {
+  .grid {
+    grid-template-columns: 259px calc(100% - 259px - var(--shell-gap, 12px)) 100% 100% 100%;
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: 'cal media dl docker sys';
+  }
+
+  .cal {
+    width: 100%;
+  }
+}
+
+/* Dashboard: everything on one screen. */
+@media (min-width: 768px) and (min-height: 500px) {
+  .grid {
+    overflow: hidden;
+    scroll-snap-type: none;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-rows: auto minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-areas:
+      'cal cal cal cal media media'
+      'dl dl dl docker docker docker'
+      'sys sys sys sys sys sys';
+  }
+
+  .cal {
+    justify-self: stretch;
+    align-self: start;
+    width: auto;
+  }
+
+  .agenda {
+    display: flex;
+    gap: 12px;
+  }
+
+  .month {
+    flex: 0 0 259px;
+  }
+
+  .upcoming {
+    display: block;
+    flex: 1;
+    min-width: 0;
+    padding-top: 4px;
+  }
+
+  .media {
+    height: var(--cal-height);
+  }
+}
+
+/* Wide enough for calendar and list to sit above downloads, media above Docker. */
+@media (min-width: 1024px) and (min-height: 500px) {
+  .grid {
+    grid-template-areas:
+      'cal cal cal media media media'
+      'dl dl dl docker docker docker'
+      'sys sys sys sys sys sys';
+  }
+}
+
+.pages {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 44px;
+  padding-top: 6px;
+  color: var(--mantine-color-dimmed);
+}
+
+.page[aria-current='true'] {
+  color: var(--mantine-color-text);
+  background: var(--mantine-color-default-hover);
+}
+
+@media (min-width: 768px) and (min-height: 500px) {
+  .pages {
+    display: none;
   }
 }

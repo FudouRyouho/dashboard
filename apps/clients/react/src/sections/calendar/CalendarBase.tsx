@@ -6,6 +6,7 @@ import { splitMultiDayEvents, toLocalDay } from '@dashboard/core';
 import { integrationIndicatorColor } from './calendar-colors';
 import { EmptyState } from '../../components/EmptyState';
 import { IconCalendar } from '@tabler/icons-react';
+import { useMediaQuery } from '@mantine/hooks';
 
 interface CalendarBaseProps {
   /**
@@ -23,17 +24,25 @@ export function CalendarBase({ groups, error }: CalendarBaseProps) {
   );
 
   const [month, setMonth] = useState(new Date());
+  const short = useMediaQuery('(max-height: 800px)');
   const [openDay, setOpenDay] = useState<string | null>(null);
 
   const eventsOn = (date: string) =>
     normalizedEvents.filter((event) => toLocalDay(event.startDate) === date);
 
   if (groups.length === 0) {
-    return <EmptyState icon={<IconCalendar size={36} />} error={error} />;
+    return (
+      <EmptyState
+        icon={<IconCalendar size={36} />}
+        hint="No calendar source connected. Add Sonarr or Radarr in Settings."
+        error={error}
+      />
+    );
   }
 
   return (
     <Calendar
+      size={short ? 'xs' : 'sm'}
       defaultDate={new Date()}
       onPreviousMonth={(month) => setMonth(new Date(month))}
       onNextMonth={(month) => setMonth(new Date(month))}
@@ -50,6 +59,8 @@ export function CalendarBase({ groups, error }: CalendarBaseProps) {
         weekday: {
           padding: 0,
         },
+        // Six weeks must fit the shorter block.
+        day: { height: short ? 25 : 31 },
       }}
       ariaLabels={{ previousMonth: 'Previous month', nextMonth: 'Next month' }}
       getDayProps={(date) => {
