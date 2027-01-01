@@ -1,8 +1,8 @@
 /**
  * Table scroll floors — the minimum width of the container that holds a table.
  * Derived from the sum of fixed-column widths plus the non-truncatable elastic
- * columns (Name, Image). The scroll container must be at least this wide so the
- * table does not collapse below what its own columns demand.
+ * columns (Name, Image). The table must be at least this wide so it does not
+ * collapse below what its own columns demand; its container scrolls sideways.
  */
 export const TABLE_MIN_WIDTH = {
   /** Downloads: Name(150) + Progress(120) + Size(80) + Down(90) + Up(90) + ETA(80) + State(90) */

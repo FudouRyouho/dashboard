@@ -111,19 +111,25 @@ export function DownloadsSectionBase({ clients, error }: DownloadsSectionBasePro
         }
         status={
           <>
-            <Text size="xs" fw={600} c="blue">
-              <IconDownload size={10} style={{ verticalAlign: 'middle', marginRight: 2 }} />
-              {formatByteRate(totalSpeed)}
-            </Text>
-            {totalUpSpeed > 0 && (
-              <Text size="xs" fw={600} c="green">
-                <IconUpload size={10} style={{ verticalAlign: 'middle', marginRight: 2 }} />
-                {formatByteRate(totalUpSpeed)}
+            <Tooltip label="Total download speed" withArrow>
+              <Text size="xs" fw={600} c="blue">
+                <IconDownload size={10} style={{ verticalAlign: 'middle', marginRight: 2 }} />
+                {formatByteRate(totalSpeed)}
               </Text>
+            </Tooltip>
+            {totalUpSpeed > 0 && (
+              <Tooltip label="Total upload speed" withArrow>
+                <Text size="xs" fw={600} c="green">
+                  <IconUpload size={10} style={{ verticalAlign: 'middle', marginRight: 2 }} />
+                  {formatByteRate(totalUpSpeed)}
+                </Text>
+              </Tooltip>
             )}
-            <Text size="xs" c="dimmed">
-              {visibleItems.length}/{allItems.length}
-            </Text>
+            <Tooltip label="Torrents shown / total" withArrow>
+              <Text size="xs" c="dimmed">
+                {visibleItems.length}/{allItems.length}
+              </Text>
+            </Tooltip>
           </>
         }
       />

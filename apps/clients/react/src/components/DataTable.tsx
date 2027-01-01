@@ -61,11 +61,11 @@ export function DataTable<TSortKey extends string>({
         height: '100%',
         overflow: 'auto',
         minHeight: 0,
-        ...(minWidth ? { minWidth } : {}),
+        minWidth: 0,
         ...style,
       }}
     >
-      <Table stickyHeader highlightOnHover verticalSpacing="xs" layout="fixed">
+      <Table stickyHeader highlightOnHover verticalSpacing="xs" layout="fixed" miw={minWidth}>
         <Table.Thead>
           <Table.Tr>
             {columns.map((column) => {
