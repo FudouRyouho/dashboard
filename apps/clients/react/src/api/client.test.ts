@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { fetchDownloads, fetchHealth } from './client';
+import {
+  deleteIntegration,
+  fetchDownloads,
+  fetchHealth,
+  upsertIntegration,
+} from './client';
 
 /**
  * The client is plain fetch over /trpc, so the URL it builds is the contract.
@@ -36,5 +41,48 @@ describe('procedures without input', () => {
     await fetchHealth();
 
     expect(calls).toEqual(['/trpc/health']);
+  });
+});
+
+describe('integration writes', () => {
+  const input = {
+    id: 'sonarr-1',
+    kind: 'sonarr' as const,
+    name: 'Sonarr',
+    url: 'http://sonarr.test',
+    apiKey: 'test-key',
+    port: 8989,
+  };
+
+  it('posts the input itself, which the strict server schema requires', async () => {
+    const bodies: unknown[] = [];
+    globalThis.fetch = (async (url: RequestInfo | URL, init?: RequestInit) => {
+      calls.push(`${init?.method} ${String(url)}`);
+      bodies.push(JSON.parse(String(init?.body)));
+      return new Response(JSON.stringify({ result: {} }));
+    }) as typeof fetch;
+
+    await upsertIntegration(input);
+    await deleteIntegration('sonarr-1');
+
+    expect(calls).toEqual([
+      'POST /trpc/integrations.upsert',
+      'POST /trpc/integrations.delete',
+    ]);
+    expect(bodies).toEqual([input, { id: 'sonarr-1' }]);
+  });
+
+  it('rejects with the message the server gave', async () => {
+    globalThis.fetch = (async () =>
+      new Response(
+        JSON.stringify({ error: { message: 'cannot change kind' } }),
+        {
+          status: 409,
+        },
+      )) as typeof fetch;
+
+    await expect(upsertIntegration(input)).rejects.toThrow(
+      'cannot change kind',
+    );
   });
 });

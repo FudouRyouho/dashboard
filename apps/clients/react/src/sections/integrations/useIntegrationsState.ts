@@ -1,22 +1,33 @@
 import { useState } from 'react';
+import type {
+  IntegrationOutput,
+  UpsertIntegrationInput,
+} from '@dashboard/contracts';
 
-import type { IntegrationOutput } from '../../mock/integrations.mock';
+import {
+  deleteIntegration,
+  fetchIntegrations,
+  upsertIntegration,
+} from '../../api/client';
 
-/** Emulated write state: rows are mutated locally, shape-validated before commit. */
+/** Rows come from the server: every write is followed by a fresh list. */
 export function useIntegrationsState(initial: IntegrationOutput[]) {
   const [rows, setRows] = useState<IntegrationOutput[]>(initial);
 
-  const upsert = (next: IntegrationOutput) => {
-    // Contract input validation already happened in the edit modal
-    // (upsertIntegrationInputSchema.safeParse); here the row is in OUTPUT shape.
-    setRows((prev) => {
-      const idx = prev.findIndex((r) => r.id === next.id);
-      return idx === -1 ? [...prev, next] : prev.map((r) => (r.id === next.id ? next : r));
-    });
+  const reload = async () => {
+    const next = await fetchIntegrations();
+    if (next) setRows(next);
   };
 
-  const remove = (id: string) => {
-    setRows((prev) => prev.filter((r) => r.id !== id));
+  /** Rejects with the server message and leaves the rows unchanged. */
+  const upsert = async (input: UpsertIntegrationInput) => {
+    await upsertIntegration(input);
+    await reload();
+  };
+
+  const remove = async (id: string) => {
+    await deleteIntegration(id);
+    await reload();
   };
 
   return { rows, upsert, remove };

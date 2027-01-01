@@ -1,27 +1,38 @@
-/** Edit modal for an integration. The server's `integrations.upsert`/`delete`
- * already exist, so nothing here is disabled for a false reason: Save builds
- * an `upsertIntegrationInputSchema`-shaped payload (secrets are REQUIRED by
- * the contract for kinds that use them — same rule the real API enforces),
- * validates it, and commits the resulting row to local state. The row keeps
- * the OUTPUT shape: secrets are validated, never stored, never rendered. */
+/** Form that adds or edits an integration. The server never returns secrets, so
+ * saving an existing integration asks for them again. */
 import { useState } from 'react';
 import { Button, Group, Modal, Stack, Text, TextInput } from '@mantine/core';
 import { IconTrash } from '@tabler/icons-react';
 import { upsertIntegrationInputSchema } from '@dashboard/contracts';
-import type { SecretRequirement } from '@dashboard/contracts';
+import type {
+  IntegrationKind,
+  SecretRequirement,
+  UpsertIntegrationInput,
+} from '@dashboard/contracts';
 
-import type { IntegrationOutput } from '../../mock/integrations.mock';
+/** What the form starts from: a stored integration or a new, unsaved one. */
+export interface IntegrationDraft {
+  id: string;
+  kind: IntegrationKind;
+  name: string;
+  url: string;
+  externalUrl: string | null;
+  port: number | null;
+}
 
 interface IntegrationEditModalProps {
+  title: string;
   opened: boolean;
   onClose: () => void;
-  integration: IntegrationOutput;
+  integration: IntegrationDraft;
   requiredSecrets: SecretRequirement[];
-  onSave: (next: IntegrationOutput) => void;
-  onRequestDelete: () => void;
+  onSave: (input: UpsertIntegrationInput) => Promise<void>;
+  /** Absent for an integration that is not stored yet. */
+  onRequestDelete?: () => void;
 }
 
 export function IntegrationEditModal({
+  title,
   opened,
   onClose,
   integration,
@@ -31,12 +42,16 @@ export function IntegrationEditModal({
 }: IntegrationEditModalProps) {
   const [name, setName] = useState(integration.name);
   const [url, setUrl] = useState(integration.url);
-  const [port, setPort] = useState(integration.port !== null ? String(integration.port) : '');
+  const [port, setPort] = useState(
+    integration.port !== null ? String(integration.port) : '',
+  );
   const [externalUrl, setExternalUrl] = useState(integration.externalUrl ?? '');
   const [secrets, setSecrets] = useState<Record<string, string>>({});
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
-  const commit = () => {
+  const commit = async () => {
     const payload = {
       id: integration.id,
       kind: integration.kind,
@@ -57,24 +72,34 @@ export function IntegrationEditModal({
       return;
     }
     setFieldErrors({});
-    onSave({
-      id: integration.id,
-      kind: integration.kind,
-      name: result.data.name,
-      url: result.data.url,
-      externalUrl: result.data.externalUrl ?? null,
-      port: result.data.port ?? null,
-      createdAt: integration.createdAt,
-      updatedAt: new Date().toISOString(),
-    });
-    onClose();
+    setSaveError(null);
+    setSaving(true);
+    try {
+      await onSave(result.data);
+      setSecrets({});
+      onClose();
+    } catch (error) {
+      setSaveError((error as Error).message);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
-    <Modal opened={opened} onClose={onClose} title={`Edit ${integration.kind}`} centered>
+    <Modal opened={opened} onClose={onClose} title={title} centered>
       <Stack gap="md">
-        <TextInput label="Name" value={name} onChange={(e) => setName(e.target.value)} error={fieldErrors.name} />
-        <TextInput label="URL" value={url} onChange={(e) => setUrl(e.target.value)} error={fieldErrors.url} />
+        <TextInput
+          label="Name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          error={fieldErrors.name}
+        />
+        <TextInput
+          label="URL"
+          value={url}
+          onChange={(e) => setUrl(e.target.value)}
+          error={fieldErrors.url}
+        />
         <TextInput
           label="Port"
           value={port}
@@ -99,29 +124,40 @@ export function IntegrationEditModal({
                 key={secret.kind}
                 label={secret.kind}
                 value={secrets[secret.kind] ?? ''}
-                onChange={(e) => setSecrets((s) => ({ ...s, [secret.kind]: e.target.value }))}
+                onChange={(e) =>
+                  setSecrets((s) => ({ ...s, [secret.kind]: e.target.value }))
+                }
                 placeholder="required to save"
-                type={secret.kind === 'password' ? 'password' : 'text'}
+                type={secret.kind === 'username' ? 'text' : 'password'}
                 error={fieldErrors[secret.kind]}
               />
             ))}
             <Text size="xs" c="dimmed">
-              Secret values are validated but never stored or displayed back.
+              Secrets are stored on the server and never shown again.
             </Text>
           </Stack>
         )}
+        {saveError && (
+          <Text size="xs" c="red">
+            {saveError}
+          </Text>
+        )}
         <Group justify="space-between" mt="xs">
-          <Button
-            size="xs"
-            variant="subtle"
-            color="red"
-            leftSection={<IconTrash size={14} />}
-            onClick={onRequestDelete}
-          >
-            Delete
-          </Button>
-          <Button size="xs" onClick={commit}>
-            Save changes
+          {onRequestDelete ? (
+            <Button
+              size="xs"
+              variant="subtle"
+              color="red"
+              leftSection={<IconTrash size={14} />}
+              onClick={onRequestDelete}
+            >
+              Delete
+            </Button>
+          ) : (
+            <span />
+          )}
+          <Button size="xs" loading={saving} onClick={() => void commit()}>
+            {onRequestDelete ? 'Save changes' : 'Add'}
           </Button>
         </Group>
       </Stack>

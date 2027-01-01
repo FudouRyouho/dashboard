@@ -108,7 +108,7 @@ const jellyfinReleases: MediaReleaseEvent[] = [
  * One entry per media-releases integration, matching the real
  * `mediaReleases.getLatest` shape: `{ integration, status, releases }`.
  * Group order keeps the order the old flat list had by source (radarr, sonarr,
- * jellyfin) and the ids/names match `integrations.mock`; card data is unchanged.
+ * jellyfin) and the ids/names are illustrative; card data is unchanged.
  */
 export const mediaReleasesMock: MediaReleasesGroupProps[] = [
   {

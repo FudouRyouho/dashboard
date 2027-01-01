@@ -22,22 +22,31 @@ import {
 } from '@tabler/icons-react';
 import { integrationDefs } from '@dashboard/definitions';
 import { secretRequirements } from '@dashboard/contracts';
-
-import type { IntegrationOutput } from '../../mock/integrations.mock';
+import type {
+  IntegrationOutput,
+  UpsertIntegrationInput,
+} from '@dashboard/contracts';
 
 import { IntegrationEditModal } from './IntegrationEditModal';
 
 interface IntegrationCardProps {
   integration: IntegrationOutput;
-  onSave: (next: IntegrationOutput) => void;
-  onDelete: (id: string) => void;
+  onSave: (input: UpsertIntegrationInput) => Promise<void>;
+  onDelete: (id: string) => Promise<void>;
 }
 
-export function IntegrationCard({ integration, onSave, onDelete }: IntegrationCardProps) {
+export function IntegrationCard({
+  integration,
+  onSave,
+  onDelete,
+}: IntegrationCardProps) {
   const def = integrationDefs[integration.kind];
   const [editOpen, setEditOpen] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
-  const url = integration.port ? `${integration.url}:${integration.port}` : integration.url;
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const url = integration.port
+    ? `${integration.url}:${integration.port}`
+    : integration.url;
 
   return (
     <>
@@ -59,12 +68,23 @@ export function IntegrationCard({ integration, onSave, onDelete }: IntegrationCa
           </Group>
           <ActionIconGroup>
             <Tooltip label="Open" withArrow>
-              <ActionIcon component="a" href={url} target="_blank" rel="noreferrer" variant="subtle" color="gray">
+              <ActionIcon
+                component="a"
+                href={url}
+                target="_blank"
+                rel="noreferrer"
+                variant="subtle"
+                color="gray"
+              >
                 <IconExternalLink size={16} stroke={1.5} />
               </ActionIcon>
             </Tooltip>
             <Tooltip label="Configure" withArrow>
-              <ActionIcon variant="subtle" color="gray" onClick={() => setEditOpen(true)}>
+              <ActionIcon
+                variant="subtle"
+                color="gray"
+                onClick={() => setEditOpen(true)}
+              >
                 <IconPencil size={16} stroke={1.5} />
               </ActionIcon>
             </Tooltip>
@@ -73,8 +93,15 @@ export function IntegrationCard({ integration, onSave, onDelete }: IntegrationCa
 
         <CopyButton value={url} timeout={2000}>
           {({ copied, copy }) => (
-            <UnstyledButton onClick={copy} style={{ display: 'block', marginTop: 8 }}>
-              <Tooltip label={copied ? 'Copied' : 'Copy URL'} withArrow position="right">
+            <UnstyledButton
+              onClick={copy}
+              style={{ display: 'block', marginTop: 8 }}
+            >
+              <Tooltip
+                label={copied ? 'Copied' : 'Copy URL'}
+                withArrow
+                position="right"
+              >
                 <Group gap={6} wrap="nowrap">
                   {copied ? (
                     <IconCheck size={14} color="var(--mantine-color-green-6)" />
@@ -100,7 +127,10 @@ export function IntegrationCard({ integration, onSave, onDelete }: IntegrationCa
               style={{ display: 'block', marginTop: 8 }}
             >
               <Group gap={6} wrap="nowrap">
-                <IconExternalLink size={13} color="var(--mantine-color-blue-6)" />
+                <IconExternalLink
+                  size={13}
+                  color="var(--mantine-color-blue-6)"
+                />
                 <Text size="xs" c="blue" truncate>
                   {integration.externalUrl}
                 </Text>
@@ -111,22 +141,43 @@ export function IntegrationCard({ integration, onSave, onDelete }: IntegrationCa
       </Card>
 
       <IntegrationEditModal
+        title={`Edit ${def.name}`}
         opened={editOpen}
         onClose={() => setEditOpen(false)}
         integration={integration}
         requiredSecrets={secretRequirements[integration.kind]}
         onSave={onSave}
-        onRequestDelete={() => setDeleteConfirm(true)}
+        onRequestDelete={() => {
+          setEditOpen(false);
+          setDeleteConfirm(true);
+        }}
       />
 
-      <Modal opened={deleteConfirm} onClose={() => setDeleteConfirm(false)} title="Delete integration" centered>
+      <Modal
+        opened={deleteConfirm}
+        onClose={() => setDeleteConfirm(false)}
+        title="Delete integration"
+        centered
+      >
         <Stack gap="md">
           <Text size="sm">
-            Delete <Text fw={600} span>{integration.name}</Text>? The removal is local only — the
-            server mutation is not wired yet.
+            Delete{' '}
+            <Text fw={600} span>
+              {integration.name}
+            </Text>
+            ? The server also removes its task policies.
           </Text>
+          {deleteError && (
+            <Text size="xs" c="red">
+              {deleteError}
+            </Text>
+          )}
           <Group justify="space-between" mt="xs">
-            <Button size="xs" variant="default" onClick={() => setDeleteConfirm(false)}>
+            <Button
+              size="xs"
+              variant="default"
+              onClick={() => setDeleteConfirm(false)}
+            >
               Cancel
             </Button>
             <Button
@@ -134,8 +185,10 @@ export function IntegrationCard({ integration, onSave, onDelete }: IntegrationCa
               color="red"
               leftSection={<IconTrash size={14} />}
               onClick={() => {
-                onDelete(integration.id);
-                setDeleteConfirm(false);
+                onDelete(integration.id).then(
+                  () => setDeleteConfirm(false),
+                  (error: Error) => setDeleteError(error.message),
+                );
               }}
             >
               Delete
