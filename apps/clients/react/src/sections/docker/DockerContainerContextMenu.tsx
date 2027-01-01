@@ -9,6 +9,7 @@ import {
 } from '@tabler/icons-react';
 
 import type { DockerContainerEntry } from './types';
+import { useRestoreFocus } from '../../components/row-menu';
 
 interface DockerContainerContextMenuProps {
   /** Where the right-click happened, plus what was clicked; null keeps the menu closed. */
@@ -21,6 +22,8 @@ export function DockerContainerContextMenu({
   contextMenu,
   onClose,
 }: DockerContainerContextMenuProps) {
+  useRestoreFocus(contextMenu !== null);
+
   if (contextMenu === null) return null;
 
   return (

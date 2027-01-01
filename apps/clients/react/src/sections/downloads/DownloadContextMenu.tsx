@@ -9,6 +9,7 @@ import {
 } from '@tabler/icons-react';
 
 import type { DownloadClientItem } from '@dashboard/contracts';
+import { useRestoreFocus } from '../../components/row-menu';
 
 /** Row the context menu belongs to, plus the screen position it was opened at. */
 export interface DownloadContextMenuTarget {
@@ -25,6 +26,8 @@ interface DownloadContextMenuProps {
 }
 
 export function DownloadContextMenu({ contextMenu, onClose }: DownloadContextMenuProps) {
+  useRestoreFocus(true);
+
   return (
     <Portal>
       <Box

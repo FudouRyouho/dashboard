@@ -7,6 +7,7 @@ import { DockerSectionBase } from '../sections/docker/DockerSectionBase';
 import { SystemHealthBase } from '../sections/system-health/SystemHealthBase';
 import { IntegrationsBase } from '../sections/integrations/IntegrationsBase';
 
+import { VisuallyHidden } from '@mantine/core';
 import * as api from '../api/client';
 import { usePolled } from '../data/usePolled';
 import type { View } from './header/HeaderTabs';
@@ -29,27 +30,28 @@ export function MainBody({ view }: { view: View }) {
   // Both views stay mounted so switching tabs keeps filters and saved changes.
   return (
     <>
+      <VisuallyHidden component="h1">{view}</VisuallyHidden>
       <div className={classes.wrapper} hidden={view !== 'Dashboard'}>
         <div className={classes.grid}>
-          <SectionSlot className={classes.cal} state={calendar}>
+          <SectionSlot className={classes.cal} title="Calendar" state={calendar}>
             <CalendarBase groups={calendar.data ?? []} error={calendar.error} />
           </SectionSlot>
-          <SectionSlot className={classes.media} state={media}>
+          <SectionSlot className={classes.media} title="Latest releases" state={media}>
             <MediaReleasesBase groups={media.data ?? []} error={media.error} />
           </SectionSlot>
-          <SectionSlot className={classes.dl} state={downloads}>
+          <SectionSlot className={classes.dl} title="Downloads" state={downloads}>
             <DownloadsSectionBase clients={downloads.data ?? []} error={downloads.error} />
           </SectionSlot>
-          <SectionSlot className={classes.docker} state={docker}>
+          <SectionSlot className={classes.docker} title="Docker containers" state={docker}>
             <DockerSectionBase servers={docker.data ?? []} error={docker.error} />
           </SectionSlot>
-          <SectionSlot className={classes.sys} state={health}>
+          <SectionSlot className={classes.sys} title="System health" state={health}>
             <SystemHealthBase metrics={healthMetrics(health.data)} error={health.error} />
           </SectionSlot>
         </div>
       </div>
       <div hidden={view !== 'Settings'}>
-        <SectionSlot state={integrations}>
+        <SectionSlot title="Integrations" state={integrations}>
           <IntegrationsBase integrations={integrations.data ?? []} error={integrations.error} />
         </SectionSlot>
       </div>

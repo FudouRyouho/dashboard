@@ -12,6 +12,7 @@ import {
 } from './downloads-colors';
 import { formatTimeRemaining } from './format';
 import { TorrentNameCell } from './TorrentNameCell';
+import { onRowMenuKey } from '../../components/row-menu';
 
 export type DownloadsTableRow = DownloadClientItem & { clientIndex: number };
 
@@ -29,6 +30,11 @@ interface TorrentRowProps {
 export function TorrentRow({ item, onContextMenu }: TorrentRowProps) {
   return (
     <Table.Tr
+      tabIndex={0}
+      aria-haspopup="menu"
+      onKeyDown={(e) =>
+        onRowMenuKey(e, (x, y) => onContextMenu({ x, y, item, clientIndex: item.clientIndex }))
+      }
       style={{
         backgroundColor: rowBgAlpha[item.state],
         cursor: 'context-menu',

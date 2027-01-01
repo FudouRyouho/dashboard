@@ -145,7 +145,7 @@ export function DockerSectionBase({ servers, error }: DockerSectionBaseProps) {
               size="xs"
               variant={active ? 'filled' : 'subtle'}
               onClick={() => setFilterOpen(true)}
-              aria-label="Filter"
+              aria-label="Filter containers"
             >
               <IconFilter size={14} />
             </ActionIcon>

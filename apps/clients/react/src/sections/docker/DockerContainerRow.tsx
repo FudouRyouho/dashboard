@@ -4,6 +4,7 @@ import { Avatar, Badge, Group, Table, Text, Tooltip } from '@mantine/core';
 import { containerStateColorMap, containerStateLabel, rowBgAlpha } from './docker-colors';
 import { formatTimeAgo, getContainerIcon } from './docker-format';
 import type { DockerContainerEntry } from './types';
+import { onRowMenuKey } from '../../components/row-menu';
 
 interface DockerContainerRowProps {
   container: DockerContainerEntry;
@@ -24,6 +25,13 @@ export function DockerContainerRow({ container, onContextMenu }: DockerContainer
 
   return (
     <Table.Tr
+      tabIndex={0}
+      aria-haspopup="menu"
+      onKeyDown={(event) =>
+        onRowMenuKey(event, (clientX, clientY) =>
+          onContextMenu({ clientX, clientY } as MouseEvent, container),
+        )
+      }
       style={{
         backgroundColor: rowBgAlpha[container.State],
         cursor: 'context-menu',
