@@ -36,4 +36,18 @@ describe('SectionSlot', () => {
       screen.getByLabelText('Server unreachable. Could not refresh: Sonarr').textContent,
     ).toBe('Not updating');
   });
+
+  it('hands the status line, with its notice, to a block that has a footer', () => {
+    const sources = [{ integration: { id: 'hub', name: 'Hub' } }];
+
+    renderUi(
+      <SectionSlot title="Containers" state={state({})} failed={['Hub']} sources={sources}>
+        {(line) => <footer>{line}</footer>}
+      </SectionSlot>,
+    );
+
+    const footer = screen.getByRole('contentinfo');
+    expect(footer.textContent).toContain('1 source failing');
+    expect(footer.textContent).toContain('No data yet');
+  });
 });
