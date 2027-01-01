@@ -1,4 +1,4 @@
-import { Box, Group, Modal, Stack, Text, TextInput } from '@mantine/core';
+import { Box, Group, Modal, Stack, Text, TextInput, UnstyledButton } from '@mantine/core';
 
 import type { FilterDimension, FilterSelection } from './filter-selection';
 
@@ -41,6 +41,7 @@ export function FilterSurface({
             value={search.value}
             onChange={(event) => search.onChange(event.currentTarget.value)}
             placeholder={search.placeholder}
+            aria-label={search.placeholder ?? 'Search'}
             size="sm"
           />
         )}
@@ -56,20 +57,20 @@ export function FilterSurface({
               {dimension.options.map((option) => {
                 const active = selection[dimension.label] === option.value;
                 return (
-                  <Group
+                  <UnstyledButton
                     key={option.value}
-                    gap={8}
                     px={8}
                     py={5}
+                    aria-pressed={active}
                     onClick={() => pick(dimension.label, option.value)}
                     style={{
-                      cursor: 'pointer',
                       borderRadius: 'var(--mantine-radius-default)',
                       backgroundColor: active
                         ? 'var(--mantine-color-default-hover)'
                         : undefined,
                     }}
                   >
+                    <Group gap={8}>
                     <Box
                       style={{
                         width: 8,
@@ -82,7 +83,8 @@ export function FilterSurface({
                       }}
                     />
                     <Text size="sm">{option.label}</Text>
-                  </Group>
+                    </Group>
+                  </UnstyledButton>
                 );
               })}
             </Stack>

@@ -23,6 +23,10 @@ export function CalendarBase({ groups, error }: CalendarBaseProps) {
   );
 
   const [month, setMonth] = useState(new Date());
+  const [openDay, setOpenDay] = useState<string | null>(null);
+
+  const eventsOn = (date: string) =>
+    normalizedEvents.filter((event) => toLocalDay(event.startDate) === date);
 
   if (groups.length === 0) {
     return <EmptyState icon={<IconCalendar size={36} />} error={error} />;
@@ -47,10 +51,17 @@ export function CalendarBase({ groups, error }: CalendarBaseProps) {
           padding: 0,
         },
       }}
+      ariaLabels={{ previousMonth: 'Previous month', nextMonth: 'Next month' }}
+      getDayProps={(date) => {
+        const count = eventsOn(date).length;
+        if (count === 0) return {};
+        return {
+          'aria-label': `${date}, ${count} ${count === 1 ? 'event' : 'events'}`,
+          onClick: () => setOpenDay((open) => (open === date ? null : date)),
+        };
+      }}
       renderDay={(tileDate) => {
-        const eventsForDate = normalizedEvents.filter(
-          (event) => toLocalDay(event.startDate) === tileDate,
-        );
+        const eventsForDate = eventsOn(tileDate);
         const kind =
           groups.find((g) =>
             g.events.some((e: { id: string }) => e.id === eventsForDate[0]?.id),
@@ -61,6 +72,8 @@ export function CalendarBase({ groups, error }: CalendarBaseProps) {
             events={eventsForDate}
             kindColor={integrationIndicatorColor(kind)}
             disabled={eventsForDate.length === 0}
+            opened={openDay === tileDate}
+            onClose={() => setOpenDay(null)}
           />
         );
       }}

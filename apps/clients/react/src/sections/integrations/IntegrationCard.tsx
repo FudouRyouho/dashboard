@@ -73,6 +73,7 @@ export function IntegrationCard({
                 href={url}
                 target="_blank"
                 rel="noreferrer"
+                aria-label={`Open ${integration.name}`}
                 variant="subtle"
                 color="gray"
               >
@@ -84,6 +85,7 @@ export function IntegrationCard({
                 variant="subtle"
                 color="gray"
                 onClick={() => setEditOpen(true)}
+                aria-label={`Configure ${integration.name}`}
               >
                 <IconPencil size={16} stroke={1.5} />
               </ActionIcon>

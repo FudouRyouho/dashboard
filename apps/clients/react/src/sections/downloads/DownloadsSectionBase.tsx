@@ -103,7 +103,7 @@ export function DownloadsSectionBase({ clients, error }: DownloadsSectionBasePro
               size="xs"
               variant={isFilterActive({ State: stateFilter }) ? 'filled' : 'subtle'}
               onClick={() => setFilterOpen(true)}
-              aria-label="Filter"
+              aria-label="Filter downloads"
             >
               <IconFilter size={14} />
             </ActionIcon>

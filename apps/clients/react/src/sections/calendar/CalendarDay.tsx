@@ -1,6 +1,5 @@
 import { Box, Container, Flex, Popover, Text } from '@mantine/core';
 import { CalendarEventList } from './CalendarEventList';
-import { useDisclosure } from '@mantine/hooks';
 import { type CalendarEvent } from '@dashboard/contracts';
 import { mediaTypeDefs } from '@dashboard/definitions';
 
@@ -10,10 +9,12 @@ interface CalendarDayProps {
   /** Brand color of the source integration (resolved in CalendarBase). */
   kindColor?: string;
   disabled: boolean;
+  /** The day button around this content toggles it, so the keyboard works too. */
+  opened: boolean;
+  onClose: () => void;
 }
 
-export function CalendarDay({ date, events, kindColor, disabled }: CalendarDayProps) {
-  const [opened, { toggle }] = useDisclosure(false);
+export function CalendarDay({ date, events, kindColor, disabled, opened, onClose }: CalendarDayProps) {
 
   const dateObj = new Date(date + 'T00:00:00');
   const isWeekend = dateObj.getDay() === 0 || dateObj.getDay() === 6;
@@ -29,7 +30,9 @@ export function CalendarDay({ date, events, kindColor, disabled }: CalendarDayPr
   return (
     <Popover
       opened={opened}
-      onChange={toggle}
+      onChange={(next) => !next && onClose()}
+      trapFocus
+      returnFocus
       disabled={disabled}
       withArrow
       withinPortal
@@ -37,7 +40,6 @@ export function CalendarDay({ date, events, kindColor, disabled }: CalendarDayPr
     >
       <Popover.Target>
         <Container
-          onClick={toggle}
           style={{
             cursor: disabled ? 'default' : 'pointer',
             alignContent: 'center',

@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { Group, Table } from '@mantine/core';
+import { Group, Table, UnstyledButton } from '@mantine/core';
 import { IconArrowDown, IconArrowUp } from '@tabler/icons-react';
 
 /**
@@ -71,22 +71,31 @@ export function DataTable<TSortKey extends string>({
             {columns.map((column) => {
               const key = column.key;
               const active = key !== null && sort.key === key;
+              const title = (
+                <Group gap={3} wrap="nowrap">
+                  {column.label}
+                  {active &&
+                    (sort.dir === 'asc' ? (
+                      <IconArrowUp size={11} />
+                    ) : (
+                      <IconArrowDown size={11} />
+                    ))}
+                </Group>
+              );
               return (
                 <Table.Th
                   key={column.label}
                   w={column.w}
-                  onClick={key ? () => toggle(key) : undefined}
-                  style={{ cursor: key ? 'pointer' : undefined, userSelect: 'none' }}
+                  aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}
+                  style={{ userSelect: 'none' }}
                 >
-                  <Group gap={3} wrap="nowrap">
-                    {column.label}
-                    {active &&
-                      (sort.dir === 'asc' ? (
-                        <IconArrowUp size={11} />
-                      ) : (
-                        <IconArrowDown size={11} />
-                      ))}
-                  </Group>
+                  {key ? (
+                    <UnstyledButton w="100%" fz="inherit" fw="inherit" onClick={() => toggle(key)}>
+                      {title}
+                    </UnstyledButton>
+                  ) : (
+                    title
+                  )}
                 </Table.Th>
               );
             })}
