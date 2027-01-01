@@ -1,5 +1,5 @@
-/** Form that adds or edits an integration. The server never returns secrets, so
- * saving an existing integration asks for them again. */
+/** Form that adds or edits an integration. The server never returns secrets and replaces them on
+ * every save, so the stored ones stay locked until the user decides to type them again. */
 import { useState } from 'react';
 import { Button, Group, Modal, Stack, Text, TextInput } from '@mantine/core';
 import { IconTrash } from '@tabler/icons-react';
@@ -50,6 +50,9 @@ export function IntegrationEditModal({
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [unlocked, setUnlocked] = useState(false);
+  // Only a stored integration can be deleted, and only that one has secrets to protect.
+  const locked = onRequestDelete !== undefined && requiredSecrets.length > 0 && !unlocked;
 
   const commit = async () => {
     const payload = {
@@ -127,14 +130,26 @@ export function IntegrationEditModal({
                 onChange={(e) =>
                   setSecrets((s) => ({ ...s, [secret.kind]: e.target.value }))
                 }
-                placeholder="required to save"
+                placeholder={locked ? 'stored on the server' : 'required to save'}
                 type={secret.kind === 'username' ? 'text' : 'password'}
+                disabled={locked}
+                // Browsers fill saved logins into these fields, and a save would store them.
+                autoComplete={secret.kind === 'username' ? 'off' : 'new-password'}
+                data-1p-ignore
+                data-lpignore="true"
                 error={fieldErrors[secret.kind]}
               />
             ))}
             <Text size="xs" c="dimmed">
-              Secrets are stored on the server and never shown again.
+              {locked
+                ? 'Saving replaces the secrets, so changes need them typed again.'
+                : 'Secrets are stored on the server and never shown again.'}
             </Text>
+            {locked && (
+              <Button size="xs" variant="default" onClick={() => setUnlocked(true)}>
+                Change secrets
+              </Button>
+            )}
           </Stack>
         )}
         {saveError && (
@@ -156,7 +171,7 @@ export function IntegrationEditModal({
           ) : (
             <span />
           )}
-          <Button size="xs" loading={saving} onClick={() => void commit()}>
+          <Button size="xs" loading={saving} disabled={locked} onClick={() => void commit()}>
             {onRequestDelete ? 'Save changes' : 'Add'}
           </Button>
         </Group>

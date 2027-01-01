@@ -46,6 +46,8 @@ export function IntegrationCard({
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const url = integrationUrl(integration.url, integration.port);
+  // The external URL is the one this browser can reach; the other may exist only for the server.
+  const openUrl = integration.externalUrl || url;
 
   return (
     <>
@@ -69,7 +71,7 @@ export function IntegrationCard({
             <Tooltip label="Open" withArrow>
               <ActionIcon
                 component="a"
-                href={url}
+                href={openUrl}
                 target="_blank"
                 rel="noreferrer"
                 aria-label={`Open ${integration.name}`}
