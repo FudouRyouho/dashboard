@@ -9,12 +9,24 @@ interface TabProps {
   color: MantineColor;
 }
 
-const tabs: TabProps[] = [
+export type View = 'Dashboard' | 'Settings';
+
+interface TabEntry extends TabProps {
+  label: View;
+}
+
+const tabs: TabEntry[] = [
   { label: 'Dashboard', icon: <IconHome />, color: 'blue' },
   { label: 'Settings', icon: <IconSettings />, color: 'teal' },
 ];
 
-export function HeaderTabs() {
+export function HeaderTabs({
+  view,
+  onViewChange,
+}: {
+  view: View;
+  onViewChange: (view: View) => void;
+}) {
   const items = tabs.map(({ label, icon, color }) => (
     <Tabs.Tab
       value={label}
@@ -27,9 +39,9 @@ export function HeaderTabs() {
 
   return (
     <Tabs
-      defaultValue="Dashboard"
+      value={view}
+      onChange={(value) => value && onViewChange(value as View)}
       variant="default"
-      visibleFrom="sm"
       classNames={{
         root: classes.tabs,
         list: classes.tabsList,
@@ -37,11 +49,6 @@ export function HeaderTabs() {
       }}
     >
       <Tabs.List>{items}</Tabs.List>
-      {items.map((item) => (
-        <Tabs.Panel value={item.key!} key={item.key}>
-          {' '}
-        </Tabs.Panel>
-      ))}
     </Tabs>
   );
 }

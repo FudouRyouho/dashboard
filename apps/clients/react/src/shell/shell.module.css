@@ -20,33 +20,29 @@
 
 @media (min-width: 576px) {
   .grid {
-    /* Desktop: grid 6×8 (cal 2/4, media 4/4, dl/docker 3/3, sys full) */
+    /* Block sizes come from design/dashboard-layout/01-layout-blocks.html */
     overflow: hidden;
-    height: 100%;
-    grid-template-columns: 1fr 1fr 1fr 1fr 1fr 1fr;
-    grid-template-rows: 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-rows: auto minmax(0, 3fr) minmax(0, 2fr);
     grid-template-areas:
-      "cal cal media media media media"
-      "cal cal media media media media"
-      "cal cal media media media media"
-      "dl dl dl docker docker docker"
-      "dl dl dl docker docker docker"
-      "dl dl dl docker docker docker"
-      "sys sys sys sys sys sys"
-      "sys sys sys sys sys sys";
+      'cal cal media media media media'
+      'dl dl dl docker docker docker'
+      'sys sys sys sys sys sys';
   }
 }
 
 .cal {
   grid-area: cal;
   align-self: start;
-  /* altura natural, no se estira al alto de media; media manda el alto de la fila */
+  width: min(259px, 100%);
+  height: 253px;
+  overflow: hidden;
 }
 
 .media {
   grid-area: media;
   min-height: 0;
-  height: 100%;
+  height: 253px;
 }
 
 .dl {
@@ -65,4 +61,13 @@
   grid-area: sys;
   min-height: 0;
   height: 100%;
+}
+
+/* Stacked view: the tables need a height of their own to show any row. */
+@media (max-width: 575px) {
+  .dl,
+  .docker,
+  .sys {
+    height: 320px;
+  }
 }

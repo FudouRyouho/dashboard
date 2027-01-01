@@ -6,6 +6,8 @@
 }
 
 .tabsList {
+  flex-wrap: nowrap;
+
   &::before {
     display: none;
   }
