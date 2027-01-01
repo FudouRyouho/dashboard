@@ -9,7 +9,7 @@ export default defineConfig({
     include: [
       'packages/*/src/**/*.test.ts',
       'apps/server/src/**/*.test.ts',
-      'apps/clients/react/src/**/*.test.ts',
+      'apps/clients/react/src/**/*.test.{ts,tsx}',
       'scripts/**/*.test.mjs',
     ],
     exclude: [
@@ -24,9 +24,14 @@ export default defineConfig({
       provider: 'v8',
       reporters: ['text', 'html', 'lcov', 'json'],
       reportsDirectory: './coverage',
-      include: ['packages/*/src/**/*.ts', 'apps/server/src/**/*.ts'],
+      include: [
+        'packages/*/src/**/*.ts',
+        'apps/server/src/**/*.ts',
+        'apps/clients/react/src/**/*.{ts,tsx}',
+      ],
       exclude: [
-        '**/*.test.ts',
+        '**/*.test.{ts,tsx}',
+        'apps/clients/react/src/test/**',
         '**/*.spec.ts',
         '**/*.d.ts',
         'node_modules/**',
