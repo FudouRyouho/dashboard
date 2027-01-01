@@ -140,18 +140,21 @@ export function IntegrationCard({
         )}
       </Card>
 
-      <IntegrationEditModal
-        title={`Edit ${def.name}`}
-        opened={editOpen}
-        onClose={() => setEditOpen(false)}
-        integration={integration}
-        requiredSecrets={secretRequirements[integration.kind]}
-        onSave={onSave}
-        onRequestDelete={() => {
-          setEditOpen(false);
-          setDeleteConfirm(true);
-        }}
-      />
+      {/* Mounted only while open: closing discards what was typed, secrets included. */}
+      {editOpen && (
+        <IntegrationEditModal
+          title={`Edit ${def.name}`}
+          opened={editOpen}
+          onClose={() => setEditOpen(false)}
+          integration={integration}
+          requiredSecrets={secretRequirements[integration.kind]}
+          onSave={onSave}
+          onRequestDelete={() => {
+            setEditOpen(false);
+            setDeleteConfirm(true);
+          }}
+        />
+      )}
 
       <Modal
         opened={deleteConfirm}
