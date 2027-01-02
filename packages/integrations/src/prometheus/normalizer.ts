@@ -9,6 +9,9 @@ import {
   VIRTUAL_FSTYPES,
 } from './constants';
 
+const CPU_SENSOR_LABEL = /^(cpu|tctl|tdie|package id)/i;
+const CPU_CHIP_NAMES = ['coretemp', 'k10temp', 'zenpower', 'cpu_thermal'];
+
 /**
  * Normalizer - transforms raw Prometheus responses into structured data.
  *
@@ -141,11 +144,7 @@ export class PrometheusNormalizer {
     }
 
     // CPU Temperature
-    const cpuTemp = this.extractMetric(
-      queryResults,
-      'cpuTemperature',
-      instance,
-    );
+    const cpuTemp = this.findCpuTemperature(queryResults, instance);
     if (cpuTemp) {
       metrics.push({
         name: 'cpu_temperature',
@@ -252,6 +251,59 @@ export class PrometheusNormalizer {
     if (!result) return null;
     const value = parseFloat(result.value[1]);
 
+    if (isNaN(value)) return null;
+
+    return {
+      values: [value],
+      timestamps: [result.value[0]],
+      labels: result.metric,
+    };
+  }
+
+  /**
+   * A sensor labelled as the CPU wins over the CPU driver chip, because some
+   * drivers (old AMD k10temp) report an offset value. Returns null instead of
+   * guessing when neither exists.
+   */
+  private static findCpuTemperature(
+    queryResults: Map<string, unknown>,
+    instance: string,
+  ): {
+    values: number[];
+    timestamps: number[];
+    labels: Record<string, string>;
+  } | null {
+    const rows = (key: string) =>
+      (
+        queryResults.get(key) as
+          | {
+              data?: {
+                result?: {
+                  metric: Record<string, string>;
+                  value: [number, string];
+                }[];
+              };
+            }
+          | undefined
+      )?.data?.result?.filter((row) => row.metric.instance === instance) ?? [];
+
+    const labelled = rows('sensorLabels').find((row) =>
+      CPU_SENSOR_LABEL.test(row.metric.label ?? ''),
+    )?.metric;
+    const cpuChip = rows('chipNames').find((row) =>
+      CPU_CHIP_NAMES.includes(row.metric.chip_name ?? ''),
+    )?.metric.chip;
+
+    const temperatures = rows('cpuTemperature');
+    const result =
+      temperatures.find(
+        (row) =>
+          row.metric.chip === labelled?.chip &&
+          row.metric.sensor === labelled?.sensor,
+      ) ?? temperatures.find((row) => row.metric.chip === cpuChip);
+    if (!result) return null;
+
+    const value = parseFloat(result.value[1]);
     if (isNaN(value)) return null;
 
     return {

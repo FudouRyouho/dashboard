@@ -413,7 +413,10 @@ describe('Prometheus Integration - Queries', () => {
 
   test('should use grouping labels in queries', () => {
     const cpuQuery = PROMETHEUS_QUERIES.cpuUsage;
-    expect(cpuQuery.promql.includes('by (instance, cpu)')).toBeTruthy();
+    // One busy percentage per server: 100 minus the idle share of all cores.
+    expect(cpuQuery.promql).toBe(
+      '100 - avg(rate(node_cpu_seconds_total{mode="idle"}[5m])) by (instance) * 100',
+    );
   });
 });
 
@@ -472,5 +475,68 @@ describe('Prometheus Integration - Falsifiers', () => {
       expect(!content.includes('ErrorCode')).toBeTruthy();
       expect(!content.includes('ErrorType')).toBeTruthy();
     }
+  });
+});
+
+describe('Prometheus Integration - CPU temperature', () => {
+  const vector = (rows: [Record<string, string>, string][]) => ({
+    data: {
+      result: rows.map(([labels, value]) => ({
+        metric: { instance: 'a', ...labels },
+        value: [1, value],
+      })),
+    },
+  });
+
+  const temperatureOf = (
+    temperatures: [Record<string, string>, string][],
+    labels: [Record<string, string>, string][] = [],
+    chips: [Record<string, string>, string][] = [],
+  ) => {
+    const [server] = PrometheusNormalizer.normalize(
+      new Map<string, unknown>([
+        ['cpuTemperature', vector(temperatures)],
+        ['sensorLabels', vector(labels)],
+        ['chipNames', vector(chips)],
+      ]),
+      ['a'],
+    );
+    return PrometheusNormalizer.toServerMetrics(server!).cpu.temperatureCelsius;
+  };
+
+  test('prefers the sensor labelled as CPU over the first one', () => {
+    expect(
+      temperatureOf(
+        [
+          [{ chip: 'gpu', sensor: 'temp1' }, '3'],
+          [{ chip: 'k10', sensor: 'temp1' }, '8'],
+          [{ chip: 'board', sensor: 'temp2' }, '35'],
+        ],
+        [
+          [{ chip: 'board', sensor: 'temp9', label: 'PCH_CPU_TEMP' }, '1'],
+          [{ chip: 'board', sensor: 'temp2', label: 'CPUTIN' }, '1'],
+        ],
+        [[{ chip: 'k10', chip_name: 'k10temp' }, '1']],
+      ),
+    ).toBe(35);
+  });
+
+  test('falls back to the CPU driver chip', () => {
+    expect(
+      temperatureOf(
+        [
+          [{ chip: 'gpu', sensor: 'temp1' }, '3'],
+          [{ chip: 'intel', sensor: 'temp1' }, '52'],
+        ],
+        [],
+        [[{ chip: 'intel', chip_name: 'coretemp' }, '1']],
+      ),
+    ).toBe(52);
+  });
+
+  test('reports no temperature when no sensor is known to be the CPU', () => {
+    expect(
+      temperatureOf([[{ chip: 'gpu', sensor: 'temp1' }, '3']]),
+    ).toBeNull();
   });
 });
