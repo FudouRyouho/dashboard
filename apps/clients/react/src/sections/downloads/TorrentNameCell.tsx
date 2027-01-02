@@ -1,3 +1,4 @@
+// Adapted from Homarr (Apache-2.0) and modified. See THIRD-PARTY-NOTICES.md at the repository root.
 import { Box, Divider, Group, Stack, Text, Tooltip } from '@mantine/core';
 
 import { formatBytes } from '@dashboard/core';
