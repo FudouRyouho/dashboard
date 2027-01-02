@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { VisuallyHidden } from '@mantine/core';
-import type { SystemHealthEntry } from '@dashboard/contracts';
+import type { IntegrationOutput, SystemHealthEntry } from '@dashboard/contracts';
 
 import { CalendarBase } from '../sections/calendar/CalendarBase';
 import { UpcomingList } from '../sections/calendar/UpcomingList';
@@ -19,6 +19,8 @@ import { SectionSlot } from './SectionSlot';
 import classes from './shell.module.css';
 
 const SECOND = 1000;
+// One array for "no list yet": a new one on every render would read as a new list.
+const NO_INTEGRATIONS: IntegrationOutput[] = [];
 
 /** One entry per server, carrying the name the user gave its integration. */
 const healthServers = (entries: SystemHealthEntry[] | null) =>
@@ -32,7 +34,7 @@ export function MainBody({ view }: { view: View }) {
   const downloads = usePolled(api.fetchDownloads, 5 * SECOND);
   const docker = usePolled(api.fetchDockerContainers, 15 * SECOND);
   const health = usePolled(api.fetchSystemHealth, 10 * SECOND);
-  const integrations = usePolled(api.fetchIntegrations, null);
+  const integrations = usePolled(api.fetchIntegrations, 15 * SECOND);
 
   const grid = useRef<HTMLDivElement>(null);
   const servers = healthServers(health.data);
@@ -99,7 +101,7 @@ export function MainBody({ view }: { view: View }) {
       </div>
       <div hidden={view !== 'Settings'} style={{ height: '100%', overflow: 'auto' }}>
         <SectionSlot title="Integrations" state={integrations}>
-          <IntegrationsBase integrations={integrations.data ?? []} error={integrations.error} />
+          <IntegrationsBase integrations={integrations.data ?? NO_INTEGRATIONS} error={integrations.error} />
         </SectionSlot>
       </div>
     </>

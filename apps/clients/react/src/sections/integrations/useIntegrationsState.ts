@@ -10,9 +10,15 @@ import {
   upsertIntegration,
 } from '../../api/client';
 
-/** Rows come from the server: every write is followed by a fresh list. */
+/** Rows come from the server: a newer `initial` replaces them, and every write is followed by a
+ * fresh list. */
 export function useIntegrationsState(initial: IntegrationOutput[]) {
   const [rows, setRows] = useState<IntegrationOutput[]>(initial);
+  const [seen, setSeen] = useState(initial);
+  if (initial !== seen) {
+    setSeen(initial);
+    setRows(initial);
+  }
 
   const reload = async () => {
     const next = await fetchIntegrations();

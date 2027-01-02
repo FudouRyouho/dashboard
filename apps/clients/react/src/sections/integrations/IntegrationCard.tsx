@@ -45,6 +45,7 @@ export function IntegrationCard({
   const [editOpen, setEditOpen] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const url = integrationUrl(integration.url, integration.port);
   // The external URL is the one this browser can reach; the other may exist only for the server.
   const openUrl = integration.externalUrl || url;
@@ -53,7 +54,7 @@ export function IntegrationCard({
     <>
       <Card withBorder padding="md" radius="md">
         <Group justify="space-between" wrap="nowrap">
-          <Group gap="sm" wrap="nowrap">
+          <Group gap="sm" wrap="nowrap" style={{ flex: 1, minWidth: 0 }}>
             <Avatar
               src={def.iconUrl}
               color={def.isDark ? 'white' : 'dark'}
@@ -61,13 +62,13 @@ export function IntegrationCard({
               size={40}
               radius="sm"
             />
-            <Stack gap={2}>
-              <Text fw={600} size="sm" lineClamp={1}>
+            <Stack gap={2} style={{ minWidth: 0 }}>
+              <Text fw={600} size="sm" truncate>
                 {integration.name}
               </Text>
             </Stack>
           </Group>
-          <ActionIconGroup>
+          <ActionIconGroup style={{ flexShrink: 0 }}>
             <Tooltip label="Open" withArrow>
               <ActionIcon
                 component="a"
@@ -161,7 +162,8 @@ export function IntegrationCard({
 
       <Modal
         opened={deleteConfirm}
-        onClose={() => setDeleteConfirm(false)}
+        onClose={deleting ? () => {} : () => setDeleteConfirm(false)}
+        closeButtonProps={{ disabled: deleting }}
         title="Delete integration"
         centered
       >
@@ -182,6 +184,7 @@ export function IntegrationCard({
             <Button
               size="xs"
               variant="default"
+              disabled={deleting}
               onClick={() => setDeleteConfirm(false)}
             >
               Cancel
@@ -190,11 +193,15 @@ export function IntegrationCard({
               size="xs"
               color="red"
               leftSection={<IconTrash size={14} />}
+              loading={deleting}
               onClick={() => {
-                onDelete(integration.id).then(
-                  () => setDeleteConfirm(false),
-                  (error: Error) => setDeleteError(error.message),
-                );
+                setDeleting(true);
+                onDelete(integration.id)
+                  .then(
+                    () => setDeleteConfirm(false),
+                    (error: Error) => setDeleteError(error.message),
+                  )
+                  .finally(() => setDeleting(false));
               }}
             >
               Delete

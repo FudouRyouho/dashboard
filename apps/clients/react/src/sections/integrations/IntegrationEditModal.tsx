@@ -89,7 +89,14 @@ export function IntegrationEditModal({
   };
 
   return (
-    <Modal opened={opened} onClose={onClose} title={title} centered>
+    // Closing mid-save would unmount the only place a failure can be shown.
+    <Modal
+      opened={opened}
+      onClose={saving ? () => {} : onClose}
+      closeButtonProps={{ disabled: saving }}
+      title={title}
+      centered
+    >
       <Stack gap="md">
         <TextInput
           label="Name"
@@ -164,6 +171,7 @@ export function IntegrationEditModal({
               variant="subtle"
               color="red"
               leftSection={<IconTrash size={14} />}
+              disabled={saving}
               onClick={onRequestDelete}
             >
               Delete
