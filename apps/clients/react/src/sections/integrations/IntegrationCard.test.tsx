@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import type { IntegrationOutput } from '@dashboard/contracts';
-import { screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { renderUi } from '../../test/dom';
@@ -70,5 +70,34 @@ describe('integration card', () => {
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
 
     expect(onSave).toHaveBeenCalled();
+  });
+
+  it('sends one delete, however many times it is confirmed', async () => {
+    const onDelete = vi.fn(() => new Promise<void>(() => {}));
+    const { user } = renderUi(
+      <IntegrationCard integration={stored()} onSave={vi.fn()} onDelete={onDelete} />,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Configure Movies' }));
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    const confirm = screen.getByRole('button', { name: 'Delete' });
+    await user.click(confirm);
+    await user.click(confirm);
+
+    expect(onDelete).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays open while saving, so a failure is not lost', async () => {
+    let fail: (error: Error) => void = () => {};
+    const onSave = vi.fn(() => new Promise<void>((_, reject) => (fail = reject)));
+    const { user } = card(stored({ kind: 'docker', port: 2375 }), onSave);
+
+    await user.click(screen.getByRole('button', { name: 'Configure Movies' }));
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await user.keyboard('{Escape}');
+
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Delete' }).disabled).toBe(true);
+    await act(async () => fail(new Error('Refused by the server')));
+    expect(screen.getByText('Refused by the server')).toBeTruthy();
   });
 });

@@ -4,6 +4,7 @@ import { Badge, Center, Group, Loader, Stack, Tooltip, VisuallyHidden } from '@m
 import { DataAge, type DataSource } from '../components/DataAge';
 import type { Polled } from '../data/usePolled';
 import type { PageId } from './PageNav';
+import { SectionBoundary } from './SectionBoundary';
 
 interface SectionSlotProps {
   state: Polled<unknown>;
@@ -55,22 +56,24 @@ export function SectionSlot({ state, className, title, page, failed = [], source
   return (
     <section className={className} aria-label={title} data-page={page}>
       <VisuallyHidden component="h2">{title}</VisuallyHidden>
-      {state.loading ? (
-        <Center h="100%" mih={80}>
-          <Loader size="sm" aria-label="Loading" />
-        </Center>
-      ) : placed ? (
-        children(line)
-      ) : line ? (
-        <Stack gap={0} h="100%">
-          <div style={{ flex: 1, minHeight: 0 }}>{children}</div>
-          <Group px={4} wrap="nowrap">
-            {line}
-          </Group>
-        </Stack>
-      ) : (
-        children
-      )}
+      <SectionBoundary resetKey={state.data}>
+        {state.loading ? (
+          <Center h="100%" mih={80}>
+            <Loader size="sm" aria-label="Loading" />
+          </Center>
+        ) : placed ? (
+          children(line)
+        ) : line ? (
+          <Stack gap={0} h="100%">
+            <div style={{ flex: 1, minHeight: 0 }}>{children}</div>
+            <Group px={4} wrap="nowrap">
+              {line}
+            </Group>
+          </Stack>
+        ) : (
+          children
+        )}
+      </SectionBoundary>
       {!line && badge}
     </section>
   );

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { Polled } from '../data/usePolled';
 import { renderUi } from '../test/dom';
@@ -49,5 +49,28 @@ describe('SectionSlot', () => {
     const footer = screen.getByRole('contentinfo');
     expect(footer.textContent).toContain('1 source failing');
     expect(footer.textContent).toContain('No data yet');
+  });
+
+  it('keeps a block that fails to render from taking the page with it, until new data', () => {
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const Block = ({ rows }: { rows: string[] | null }) => <p>{rows!.length} rows</p>;
+    const page = (data: string[] | null) => (
+      <>
+        <SectionSlot title="Downloads" state={state({ data })}>
+          <Block rows={data} />
+        </SectionSlot>
+        <p>rest of the page</p>
+      </>
+    );
+
+    const { rerender } = renderUi(page(null));
+
+    expect(screen.getByText('This block could not be displayed.')).toBeTruthy();
+    expect(screen.getByText('rest of the page')).toBeTruthy();
+
+    rerender(page(['a']));
+
+    expect(screen.getByText('1 rows')).toBeTruthy();
+    quiet.mockRestore();
   });
 });
