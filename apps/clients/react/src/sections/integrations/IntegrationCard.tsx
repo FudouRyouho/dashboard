@@ -155,6 +155,7 @@ export function IntegrationCard({
           onSave={onSave}
           onRequestDelete={() => {
             setEditOpen(false);
+            setDeleteError(null);
             setDeleteConfirm(true);
           }}
         />

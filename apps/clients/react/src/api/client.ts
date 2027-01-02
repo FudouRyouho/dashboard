@@ -17,6 +17,16 @@ import type {
 
 const TRPC_URL = '/trpc';
 
+/** Past this the request is abandoned: a poller waits for each load, so one hung request would
+ * leave its block stale without a word. A write may still have happened on the server. */
+const REQUEST_TIMEOUT_MS = 30_000;
+
+function asRequestError(error: unknown, otherwise?: string): Error {
+  const name = (error as { name?: string } | null)?.name;
+  if (name === 'TimeoutError') return new Error('The server did not answer in time');
+  return otherwise ? new Error(otherwise) : (error as Error);
+}
+
 /**
  * Default calendar window: previous month through the end of the next one.
  * Mirrors the server's calendar task window (3 months).
@@ -73,7 +83,10 @@ async function callProcedure<TData>(
     body: isQuery ? undefined : JSON.stringify(input),
   };
 
-  const response = await fetch(url, options);
+  const signal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+  const response = await fetch(url, { ...options, signal }).catch((error: unknown) => {
+    throw asRequestError(error);
+  });
 
   if (!response.ok) {
     // tRPC puts the reason of a refused request in the body.
@@ -88,8 +101,9 @@ async function callProcedure<TData>(
     throw err;
   }
 
-  const data = (await response.json()) as
-    TRPCResponseError | TRPCResponseSuccess<TData>;
+  const data = (await response.json().catch((error: unknown) => {
+    throw asRequestError(error, 'The server sent an answer that could not be read');
+  })) as TRPCResponseError | TRPCResponseSuccess<TData>;
 
   if ('error' in data.result) {
     const { code, message } = data.result.error;

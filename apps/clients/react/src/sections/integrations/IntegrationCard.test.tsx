@@ -100,4 +100,23 @@ describe('integration card', () => {
     await act(async () => fail(new Error('Refused by the server')));
     expect(screen.getByText('Refused by the server')).toBeTruthy();
   });
+
+  it('forgets a failed delete once the dialog is closed', async () => {
+    const onDelete = vi.fn().mockRejectedValue(new Error('Refused by the server'));
+    const { user } = renderUi(
+      <IntegrationCard integration={stored()} onSave={vi.fn()} onDelete={onDelete} />,
+    );
+    const openDelete = async () => {
+      await user.click(screen.getByRole('button', { name: 'Configure Movies' }));
+      await user.click(screen.getByRole('button', { name: 'Delete' }));
+    };
+
+    await openDelete();
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(screen.getByText('Refused by the server')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await openDelete();
+
+    expect(screen.queryByText('Refused by the server')).toBeNull();
+  });
 });
