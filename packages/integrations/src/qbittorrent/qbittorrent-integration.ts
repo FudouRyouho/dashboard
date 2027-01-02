@@ -1,3 +1,4 @@
+// Adapted from Homarr (Apache-2.0) and modified. See THIRD-PARTY-NOTICES.md at the repository root.
 import { Integration } from '../base/integration';
 import { IntegrationError } from '../base/integration-error';
 import type { IDownloadClientIntegration } from '../base/download-client';

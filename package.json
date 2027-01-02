@@ -1,6 +1,7 @@
 {
   "name": "dashboard-monorepo",
   "private": true,
+  "license": "MIT",
   "packageManager": "pnpm@11.3.0",
   "workspaces": [
     "packages/*",

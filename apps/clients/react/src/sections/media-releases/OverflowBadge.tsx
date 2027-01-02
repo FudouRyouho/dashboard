@@ -1,3 +1,4 @@
+// Adapted from Homarr (Apache-2.0) and modified. See THIRD-PARTY-NOTICES.md at the repository root.
 import type { BadgeProps, MantineSpacing } from '@mantine/core';
 import { Badge, Group, Popover, Stack } from '@mantine/core';
 
