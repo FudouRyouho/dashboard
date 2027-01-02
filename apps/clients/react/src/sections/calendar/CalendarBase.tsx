@@ -7,6 +7,7 @@ import { integrationIndicatorColor } from './calendar-colors';
 import { EmptyState } from '../../components/EmptyState';
 import { IconCalendar } from '@tabler/icons-react';
 import { useMediaQuery } from '@mantine/hooks';
+import { defaultCalendarRange } from '../../api/client';
 
 interface CalendarBaseProps {
   /**
@@ -26,6 +27,7 @@ export function CalendarBase({ groups, error }: CalendarBaseProps) {
   const [month, setMonth] = useState(new Date());
   const short = useMediaQuery('(max-height: 800px)');
   const [openDay, setOpenDay] = useState<string | null>(null);
+  const range = defaultCalendarRange();
 
   const eventsOn = (date: string) =>
     normalizedEvents.filter((event) => toLocalDay(event.startDate) === date);
@@ -49,6 +51,9 @@ export function CalendarBase({ groups, error }: CalendarBaseProps) {
       highlightToday
       hideWeekdays={false}
       date={month}
+      // Other months have no data, and would look empty instead of unknown.
+      minDate={new Date(range.start)}
+      maxDate={new Date(range.end)}
       maxLevel="month"
       firstDayOfWeek={1}
       fullWidth
