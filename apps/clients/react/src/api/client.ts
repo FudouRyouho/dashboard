@@ -18,7 +18,7 @@ import type {
 const TRPC_URL = '/trpc';
 
 /**
- * Default calendar window: previous month through next two months.
+ * Default calendar window: previous month through the end of the next one.
  * Mirrors the server's calendar task window (3 months).
  */
 export function defaultCalendarRange(): { start: string; end: string } {
