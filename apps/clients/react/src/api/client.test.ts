@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   deleteIntegration,
@@ -84,5 +84,31 @@ describe('integration writes', () => {
     await expect(upsertIntegration(input)).rejects.toThrow(
       'cannot change kind',
     );
+  });
+});
+
+describe('an answer that never comes or cannot be read', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('gives up on a server that does not answer, reads and writes alike', async () => {
+    const limit = vi.spyOn(AbortSignal, 'timeout').mockImplementation(() =>
+      AbortSignal.abort(new DOMException('timed out', 'TimeoutError')),
+    );
+    globalThis.fetch = ((_url: RequestInfo | URL, init?: RequestInit) =>
+      init?.signal?.aborted
+        ? Promise.reject(init.signal.reason)
+        : new Promise(() => {})) as typeof fetch;
+
+    await expect(fetchHealth()).rejects.toThrow('The server did not answer in time');
+    await expect(deleteIntegration('sonarr-1')).rejects.toThrow('The server did not answer in time');
+    expect(limit).toHaveBeenCalledWith(30_000);
+  });
+
+  it('says so instead of showing the parser message', async () => {
+    globalThis.fetch = (async () => new Response('<html>proxy error</html>')) as typeof fetch;
+
+    await expect(fetchHealth()).rejects.toThrow('The server sent an answer that could not be read');
   });
 });

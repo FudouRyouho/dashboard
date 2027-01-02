@@ -84,11 +84,12 @@ export function MediaReleaseItem({
             />
           )}
           <Group justify="space-between" h="100%" wrap="nowrap">
-            <Group align="start" wrap="nowrap" style={{ zIndex: 0 }}>
+            <Group align="start" wrap="nowrap" style={{ zIndex: 0, minWidth: 0 }}>
               {imgDisplay === 'poster' && <Image w={60} src={release.imageUrls.poster} alt={release.title} />}
-              <Stack gap={4}>
+              <Stack gap={4} style={{ minWidth: 0 }}>
                 <Stack gap={0}>
-                  <Text size="sm" fw="bold" lineClamp={2}>
+                  {/* A release name without spaces would otherwise widen the whole list. */}
+                  <Text size="sm" fw="bold" lineClamp={2} style={{ overflowWrap: 'anywhere' }}>
                     {release.title}
                   </Text>
                 </Stack>
